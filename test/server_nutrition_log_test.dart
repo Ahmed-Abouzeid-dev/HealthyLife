@@ -8,6 +8,7 @@ import 'package:healthylife/services/api/api_config.dart';
 import 'package:healthylife/services/api/api_sync.dart';
 import 'package:healthylife/services/api/server_nutrition_repository.dart';
 import 'package:healthylife/services/api/server_pull.dart';
+import 'package:healthylife/services/api/api_action_result.dart';
 import 'package:healthylife/services/auth_service.dart';
 import 'package:healthylife/services/local_nutrition_repository.dart';
 import 'package:healthylife/services/storage/prefs_cache.dart';
@@ -78,6 +79,23 @@ class _FakeAuth implements AuthService {
   @override
   Future<AuthResult> resendRegistrationOtp({required String email}) async =>
       const AuthResult(ok: false);
+
+  @override
+  Future<ApiActionResult> requestPasswordReset({required String email}) async =>
+      const ApiActionResult(ok: false);
+
+  @override
+  Future<ApiActionResult> verifyPasswordResetOtp({
+    required String email,
+    required String otp,
+  }) async => const ApiActionResult(ok: false);
+
+  @override
+  Future<ApiActionResult> resetPassword({
+    required String email,
+    required String token,
+    required String newPassword,
+  }) async => const ApiActionResult(ok: false);
 
   @override
   Future<bool> changePassword({
