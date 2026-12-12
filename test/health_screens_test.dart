@@ -697,4 +697,146 @@ void main() {
       expect(title.style?.color, AppPalette.dark.text);
     });
   });
+
+  group('edge cases', () {
+    testWidgets('removing the last history item shows the empty note', (
+      WidgetTester tester,
+    ) async {
+      final LocalMedicalHistoryRepository repository =
+          LocalMedicalHistoryRepository();
+      await repository.save(
+        const MedicalHistory(allergies: <String>['البنسلين']),
+      );
+      await tester.pumpWidget(
+        _app(MedicalHistoryScreen(repository: repository)),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('البنسلين'));
+      await tester.pumpAndSettle();
+
+      expect((await repository.getHistory()).isEmpty, isTrue);
+      expect(find.text('لم تُضف عناصر بعد.'), findsOneWidget);
+    });
+
+    testWidgets('the same history item is not added twice', (
+      WidgetTester tester,
+    ) async {
+      final LocalMedicalHistoryRepository repository =
+          LocalMedicalHistoryRepository();
+      await tester.pumpWidget(
+        _app(MedicalHistoryScreen(repository: repository)),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField).first, 'البنسلين');
+      await tester.tap(find.text('إضافة').first);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, 'البنسلين');
+      await tester.tap(find.text('إضافة').first);
+      await tester.pumpAndSettle();
+
+      expect((await repository.getHistory()).allergies, <String>['البنسلين']);
+      expect(find.text('البنسلين'), findsOneWidget);
+    });
+
+    testWidgets('deleting a medication asks first and then removes it', (
+      WidgetTester tester,
+    ) async {
+      final LocalMedicationRepository repository = LocalMedicationRepository();
+      await repository.addMedication(
+        name: 'أوميغا 3',
+        dose: 'كبسولة',
+        times: <String>['13:00'],
+      );
+      await tester.pumpWidget(
+        _app(MedicationRemindersScreen(repository: repository)),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.delete_outline_rounded).first);
+      await tester.pumpAndSettle();
+      expect(find.text('حذف الدواء'), findsOneWidget);
+
+      await tester.tap(find.text('حذف'));
+      await tester.pumpAndSettle();
+
+      expect(await repository.getMedications(), isEmpty);
+      expect(find.text('لم تُضف أدوية بعد.'), findsOneWidget);
+    });
+
+    testWidgets('marking the same dose twice counts once', (
+      WidgetTester tester,
+    ) async {
+      final LocalMedicationRepository repository = LocalMedicationRepository();
+      await repository.addMedication(
+        name: 'ميتفورمين 500',
+        dose: 'حبة',
+        times: <String>['08:00'],
+      );
+      await tester.pumpWidget(
+        _app(MedicationRemindersScreen(repository: repository)),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('ميتفورمين 500'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('ميتفورمين 500'));
+      await tester.pumpAndSettle();
+
+      final Medication saved = (await repository.getMedications()).single;
+      expect(saved.takenToday(DateTime.now()), 1);
+      expect(find.textContaining('تم اليوم 1 من 1'), findsOneWidget);
+    });
+
+    testWidgets('a sugar value of zero is refused with a message', (
+      WidgetTester tester,
+    ) async {
+      final LocalBloodSugarRepository sugar = LocalBloodSugarRepository();
+      await tester.pumpWidget(
+        _app(
+          MeasurementsScreen(
+            pressureRepository: LocalBloodPressureRepository(),
+            sugarRepository: sugar,
+            weightRepository: LocalWeightRepository(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('سكر'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).at(0), '0');
+      await tester.tap(find.text('حفظ القياس'));
+      await tester.pumpAndSettle();
+
+      expect(await sugar.getReadings(), isEmpty);
+      expect(find.text('تعذّر حفظ القياس. تحقّق من القيم.'), findsOneWidget);
+    });
+
+    testWidgets('a weight reading is saved and listed', (
+      WidgetTester tester,
+    ) async {
+      final LocalWeightRepository weight = LocalWeightRepository();
+      await tester.pumpWidget(
+        _app(
+          MeasurementsScreen(
+            pressureRepository: LocalBloodPressureRepository(),
+            sugarRepository: LocalBloodSugarRepository(),
+            weightRepository: weight,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('وزن'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).at(0), '81.2');
+      await tester.tap(find.text('حفظ القياس'));
+      await tester.pumpAndSettle();
+
+      expect((await weight.getEntries()).single.weightKg, 81.2);
+      expect(find.textContaining('81.2'), findsOneWidget);
+    });
+  });
 }
