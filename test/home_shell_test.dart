@@ -9,7 +9,7 @@ import 'package:healthylife/services/storage/secure_store.dart';
 
 import 'package:healthylife/screens/home/home_screen.dart';
 import 'package:healthylife/screens/profile/notification_settings_screen.dart';
-import 'package:healthylife/screens/sleep/sleep_home_screen.dart';
+import 'package:healthylife/screens/health/health_home_screen.dart';
 
 Widget _app(Widget child) => MaterialApp(
   locale: const Locale('en'),
@@ -46,7 +46,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('My Profile'), findsNothing);
-      expect(find.byType(SleepHomeScreen), findsOneWidget);
+      // Sleep lives inside the health tab now, so the shortcut lands there.
+      expect(find.byType(HealthHomeScreen), findsOneWidget);
     },
   );
 
