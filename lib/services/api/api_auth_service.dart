@@ -57,6 +57,7 @@ class ApiAuthService implements AuthService {
         ApiClient(
           config: config,
           readAccessToken: _tokens.readAccessToken,
+          refreshTokens: ApiTokenRefresher(store: _tokens).call,
         );
   }
 
@@ -490,31 +491,54 @@ class ApiAuthService implements AuthService {
     }
   }
 
-  /// Not available: the API has no change-password endpoint. Reporting success
-  /// would leave the user with a password the server never accepted.
+  /// Changes the password on the server. The server checks the current one and
+  /// answers 400 with its own message when the new one breaks the account
+  /// rules; both are failures here, so the screen never claims a change the
+  /// server refused.
   @override
   Future<bool> changePassword({
     required String currentPassword,
     required String newPassword,
   }) async {
-    AppLog.warn(
-      'lib/services/api/api_auth_service.dart',
-      'changePassword: the API has no change-password endpoint',
-    );
-    return false;
+    final Account? active = _active;
+    if (active == null) return false;
+    try {
+      await _client.post(
+        ApiRoutes.changePassword,
+        body: <String, Object?>{
+          'currentPassword': currentPassword,
+          'newPassword': newPassword,
+          'confirmNewPassword': newPassword,
+        },
+      );
+      return true;
+    } catch (error) {
+      AppLog.warn('lib/services/api/api_auth_service.dart', error);
+      return false;
+    }
   }
 
-  /// Clears this device: the saved session, the tokens and everything stored
-  /// for the account.
+  /// Deletes the account on the server and then clears this device.
   ///
-  /// The password is checked against the sign-in endpoint first, so a typo
-  /// never wipes the device. The server account itself is NOT deleted: the API
-  /// has no endpoint for that yet, and it is a reported gap.
+  /// The server deletes first: a device wiped while the account still exists
+  /// would leave data the person cannot reach or remove. When the server
+  /// refuses (wrong password, no connection) nothing is wiped and the screen
+  /// says so.
   @override
   Future<bool> deleteCurrentAccount({required String password}) async {
     final Account? active = _active;
     if (active == null) return false;
-    if (!await _passwordIsCorrect(active.email, password)) return false;
+    try {
+      await _client.send(
+        'DELETE',
+        ApiRoutes.account,
+        body: <String, Object?>{'password': password},
+        authenticated: true,
+      );
+    } catch (error) {
+      AppLog.warn('lib/services/api/api_auth_service.dart', error);
+      return false;
+    }
 
     // The records are namespaced by the scope the session is using, which is
     // the device account's id when this install held one. Deleting the server
@@ -544,14 +568,32 @@ class ApiAuthService implements AuthService {
 
   @override
   Future<void> signOut() async {
+    // The server keeps a refresh token alive until it is revoked, so the
+    // sign-out is reported before the pair is dropped. A failure here must not
+    // keep the person signed in on this device.
+    await _revokeSession();
     _active = null;
     _lastUpgrade = null;
     AccountScope.set(null);
     // Reminders belong to the account that scheduled them.
     await _cancelReminders();
-    // The API has no sign-out endpoint, so the tokens are dropped here.
     await _tokens.clear();
     await SecureStore.instance.delete(_sessionKey);
+  }
+
+  /// Tells the server to drop this device's refresh token.
+  Future<void> _revokeSession() async {
+    final ApiTokens? tokens = await _tokens.read();
+    final String? refreshToken = tokens?.refreshToken;
+    if (refreshToken == null || refreshToken.isEmpty) return;
+    try {
+      await _client.post(
+        ApiRoutes.logout,
+        body: <String, Object?>{'refreshToken': refreshToken},
+      );
+    } catch (error) {
+      AppLog.warn('lib/services/api/api_auth_service.dart', error);
+    }
   }
 
   Future<void> _startSession(
@@ -624,21 +666,6 @@ class ApiAuthService implements AuthService {
       );
     } catch (error) {
       AppLog.warn('lib/services/api/api_auth_service.dart', error);
-    }
-  }
-
-  Future<bool> _passwordIsCorrect(String email, String password) async {
-    try {
-      await _client.post(
-        ApiRoutes.login,
-        body: <String, String>{'email': email, 'password': password},
-      );
-      return true;
-    } on ApiException {
-      return false;
-    } catch (error) {
-      AppLog.warn('lib/services/api/api_auth_service.dart', error);
-      return false;
     }
   }
 

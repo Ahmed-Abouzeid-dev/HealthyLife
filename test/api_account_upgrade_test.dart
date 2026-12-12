@@ -228,6 +228,8 @@ void main() {
 
     final _FakeApi api = _FakeApi(<String, http.Response>{
       'POST /api/Auth/login': _signInAnswer(id: 'user-42', email: 'a@b.com'),
+      // The server deletes the account first; the device is wiped after.
+      'DELETE /api/Auth/account': http.Response('', 204),
     });
     final ApiAuthService service = _service(api);
     await service.signIn(

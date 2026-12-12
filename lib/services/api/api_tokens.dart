@@ -2,6 +2,9 @@ import 'dart:convert';
 
 import '../app_feedback.dart';
 import '../storage/secure_store.dart';
+import 'api_client.dart';
+import 'api_config.dart';
+import 'api_routes.dart';
 
 /// The token pair the API hands out at sign-in.
 ///
@@ -93,6 +96,17 @@ class ApiTokenStore {
 
   ApiTokens? _memory;
 
+  /// True when the pair lives in the secure store, so a renewed pair is saved
+  /// the same way a session started with "remember me" is.
+  Future<bool> isPersisted() async {
+    if (_memory == null) return false;
+    try {
+      return await SecureStore.instance.read(storageKey) != null;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// The pair in force, or null when nobody is signed in.
   Future<ApiTokens?> read() async {
     if (_memory != null) return _memory;
@@ -135,4 +149,52 @@ class ApiTokenStore {
 
   /// What [ApiClient] asks for before each authenticated call.
   Future<String?> readAccessToken() async => (await read())?.accessToken;
+}
+
+/// Swaps the refresh token for a new pair when the access token is refused.
+///
+/// The backend invalidates the old refresh token on every use, so the new pair
+/// is saved before the caller retries: a lost refresh token would end the
+/// session. Every failure answers false and the caller signs the person out.
+class ApiTokenRefresher {
+  ApiTokenRefresher({ApiTokenStore? store, ApiClient? client})
+    : _store = store ?? ApiTokenStore.shared,
+      _client = client ?? ApiClient(config: ApiConfig.live);
+
+  final ApiTokenStore _store;
+
+  /// Built without a refresher of its own, so a refused refresh cannot loop.
+  final ApiClient _client;
+
+  Future<bool> call() async {
+    final ApiTokens? current = await _store.read();
+    final String? refreshToken = current?.refreshToken;
+    if (current == null || refreshToken == null || refreshToken.isEmpty) {
+      return false;
+    }
+    try {
+      final ApiResponse response = await _client.post(
+        ApiRoutes.refresh,
+        body: <String, Object?>{'refreshToken': refreshToken},
+        authenticated: false,
+      );
+      final Object? access = response.json['accessToken'];
+      final Object? next = response.json['refreshToken'];
+      if (access is! String || access.isEmpty || next is! String || next.isEmpty) {
+        return false;
+      }
+      await _store.save(
+        ApiTokens(
+          accessToken: access,
+          refreshToken: next,
+          expiresAt: ApiTokens.expiryOf(access),
+        ),
+        persist: await _store.isPersisted(),
+      );
+      return true;
+    } catch (error) {
+      AppLog.warn('lib/services/api/api_tokens.dart', error);
+      return false;
+    }
+  }
 }

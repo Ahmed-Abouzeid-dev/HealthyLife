@@ -51,6 +51,7 @@ class ApiClient {
 
   static ApiClient get shared => _shared ??= ApiClient(
     readAccessToken: ApiTokenStore.shared.readAccessToken,
+    refreshTokens: ApiTokenRefresher().call,
   );
 
   final ApiConfig _config;
@@ -183,9 +184,9 @@ class ApiClient {
       throw ApiException.network();
     }
 
-    // An expired access token is worth one renewal and one retry. The backend
-    // has no refresh endpoint yet, so the app passes no refresher today; the
-    // path is here for when it does.
+    // An expired access token is worth one renewal and one retry: the pair is
+    // swapped through POST /api/Auth/refresh, and the caller never sees the
+    // sign-in screen because a token aged out.
     if (response.statusCode == 401 &&
         authenticated &&
         allowRefresh &&
