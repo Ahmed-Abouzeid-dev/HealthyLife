@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'api/api_action_result.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'account_scope.dart';
@@ -178,6 +179,26 @@ abstract class AuthService {
     required String currentPassword,
     required String newPassword,
   });
+
+  /// Sends a password-reset code to [email].
+  ///
+  /// A service that keeps accounts on the device has no reset by email, so the
+  /// default answer is a plain failure and the screen says so.
+  Future<ApiActionResult> requestPasswordReset({required String email}) async =>
+      const ApiActionResult(ok: false);
+
+  /// Checks the reset code and returns the token it unlocks.
+  Future<ApiActionResult> verifyPasswordResetOtp({
+    required String email,
+    required String otp,
+  }) async => const ApiActionResult(ok: false);
+
+  /// Sets a new password with the token [verifyPasswordResetOtp] returned.
+  Future<ApiActionResult> resetPassword({
+    required String email,
+    required String token,
+    required String newPassword,
+  }) async => const ApiActionResult(ok: false);
   Future<void> signOut();
 
   /// Deletes the account and everything stored for it. The current password is
@@ -193,6 +214,26 @@ abstract class AuthService {
 /// they are read.
 class LocalAuthService implements AuthService {
   LocalAuthService({this.iterations = PasswordHasher.defaultIterations});
+
+  // Accounts on the device have no email to send a code to, so the three reset
+  // steps answer a plain failure. The screen only offers the reset flow when a
+  // server account service is connected.
+  @override
+  Future<ApiActionResult> requestPasswordReset({required String email}) async =>
+      const ApiActionResult(ok: false);
+
+  @override
+  Future<ApiActionResult> verifyPasswordResetOtp({
+    required String email,
+    required String otp,
+  }) async => const ApiActionResult(ok: false);
+
+  @override
+  Future<ApiActionResult> resetPassword({
+    required String email,
+    required String token,
+    required String newPassword,
+  }) async => const ApiActionResult(ok: false);
 
   /// Iterations used for new hashes and for the upgrade of old ones.
   final int iterations;

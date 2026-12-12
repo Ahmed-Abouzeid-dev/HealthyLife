@@ -563,6 +563,7 @@ const Map<String, List<String>> appStringsSZ = <String, List<String>>{
     'Your weight moved {0} lb toward your target this month.',
     'تحرك وزنك {0} رطل نحو هدفك هذا الشهر.',
   ],
+  'saveNewPassword': ['Save new password', 'حفظ كلمة المرور الجديدة'],
   'verificationCode': ['Verification code', 'كود التحقق'],
   'verificationCodeHint': ['6-digit code', 'كود من 6 أرقام'],
   'verifyCode': ['Verify code', 'تأكيد الكود'],

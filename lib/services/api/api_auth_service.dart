@@ -8,10 +8,12 @@ import '../profile_photo_store.dart';
 import '../reminders/reminder_coordinator.dart';
 import '../reminders/reminder_scheduler.dart';
 import '../storage/secure_store.dart';
+import 'api_action_result.dart';
 import 'api_client.dart';
 import 'api_config.dart';
 import 'api_exception.dart';
 import 'api_routes.dart';
+export 'api_action_result.dart';
 import 'api_tokens.dart';
 import 'local_account_upgrade.dart';
 import 'server_pull.dart';
@@ -20,25 +22,6 @@ import 'server_pull.dart';
 ///
 /// The reset flow has no screen in the app yet; these methods are here so the
 /// screens can call them without a second change to the service.
-class ApiActionResult {
-  const ApiActionResult({
-    required this.ok,
-    this.message,
-    this.token,
-    this.fieldErrors = const <String, List<String>>{},
-  });
-
-  final bool ok;
-
-  /// The first message the server sent, usually Arabic.
-  final String? message;
-
-  /// The reset token [ApiAuthService.verifyPasswordResetOtp] received.
-  final String? token;
-
-  /// Field name to messages, when the server rejected the values.
-  final Map<String, List<String>> fieldErrors;
-}
 
 /// The account layer of the backend, behind the same [AuthService] the screens
 /// already use.
@@ -368,6 +351,7 @@ class ApiAuthService implements AuthService {
   }
 
   /// Sends the reset code to [email].
+  @override
   Future<ApiActionResult> requestPasswordReset({required String email}) async {
     try {
       final ApiResponse response = await _client.post(
@@ -388,6 +372,7 @@ class ApiAuthService implements AuthService {
   }
 
   /// Checks the six-digit code and returns the reset token it unlocks.
+  @override
   Future<ApiActionResult> verifyPasswordResetOtp({
     required String email,
     required String otp,
@@ -415,6 +400,7 @@ class ApiAuthService implements AuthService {
   }
 
   /// Sets the new password with the token [verifyPasswordResetOtp] returned.
+  @override
   Future<ApiActionResult> resetPassword({
     required String email,
     required String token,

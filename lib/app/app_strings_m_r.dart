@@ -156,11 +156,16 @@ const Map<String, List<String>> appStringsMR = <String, List<String>>{
     'Needs the account server. Turns on once accounts are connected.',
     'يحتاج إلى الخادم. سيُفعَّل عند ربط الحساب.',
   ],
+  'passwordTooShort': ['Use at least 8 characters.', 'استخدم 8 أحرف على الأقل.'],
   'passwordsDoNotMatch': [
     'Passwords do not match.',
     'كلمتا المرور غير متطابقتين.',
   ],
   'passwordManager': ['Password Manager', 'إدارة كلمة المرور'],
+  'passwordUpdated': [
+    'Your password was changed. Sign in with the new one.',
+    'تم تغيير كلمة المرور. سجّل الدخول بكلمة المرور الجديدة.',
+  ],
   'newPassword': ['New Password', 'كلمة المرور الجديدة'],
   'notAddedYet': ['Not added yet', 'لم تتم إضافته بعد'],
   'profile': ['Profile', 'الملف الشخصي'],

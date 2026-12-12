@@ -6,8 +6,10 @@ import 'package:healthylife/services/account_scope.dart';
 import 'package:healthylife/services/storage/secure_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// The reset-password page: it checks the address and says that nothing is sent
-/// yet, because the reset endpoint is not connected.
+/// The reset-password page: it checks the address, then asks the account
+/// service to send the code. With no server account service connected (the
+/// default in these tests) the service answers a plain failure, and the page
+/// says so instead of pretending a mail went out.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -80,7 +82,12 @@ void main() {
 
     await submit(tester, 'ahmed@example.com');
 
-    expect(find.byType(SnackBar), findsOneWidget);
+    expect(
+      find.text('Password reset is not available yet. No email was sent.'),
+      findsOneWidget,
+    );
+    // No code step: the mail was never sent.
+    expect(find.text('Verification code'), findsNothing);
   });
 
   testWidgets('it works the same in Arabic', (WidgetTester tester) async {
@@ -88,7 +95,10 @@ void main() {
 
     await submit(tester, 'ahmed@example.com');
 
-    expect(find.byType(SnackBar), findsOneWidget);
+    expect(
+      find.text('استعادة كلمة المرور غير متاحة بعد. لم يتم إرسال أي بريد.'),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
   });
 
