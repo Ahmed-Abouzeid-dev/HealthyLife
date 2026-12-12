@@ -85,4 +85,35 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets('the health tab in the bottom bar opens the health sections', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_app(const HomeScreen()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(BottomNavigationBar),
+        matching: find.text('Health'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(HealthHomeScreen), findsOneWidget);
+    expect(find.text('Lab reading'), findsOneWidget);
+    expect(find.text('Drug guide'), findsOneWidget);
+  });
+
+  testWidgets('the health card on the dashboard opens the same tab', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(_app(const HomeScreen()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('3 medications'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(HealthHomeScreen), findsOneWidget);
+  });
 }
