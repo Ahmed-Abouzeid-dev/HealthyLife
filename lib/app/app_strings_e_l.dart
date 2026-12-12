@@ -495,6 +495,23 @@ const Map<String, List<String>> appStringsEL = <String, List<String>>{
   'healthGuideSubtitle': ['Type the symptom you have', 'اكتب العرض الذي تشكو منه'],
   'healthGuideHint': ['Type your symptom, e.g. headache', 'اكتب عرضك، مثال: صداع'],
   'healthShowOptions': ['Show options', 'اعرض الخيارات'],
+  'healthGuideAsking': ['Looking up the options...', 'جارٍ البحث عن الخيارات...'],
+  'healthGuideFailed': [
+    'The guide did not answer. Check the connection and try again.',
+    'الدليل لم يجب. تحقق من الاتصال وأعد المحاولة.',
+  ],
+  'healthGuideRetry': ['Try again', 'إعادة المحاولة'],
+  'healthGuideReferral': [
+    'This needs a doctor, not a guide. A doctor decides the medicine and the dose.',
+    'هذه الحالة تحتاج طبيباً وليس دليلاً. الطبيب هو من يحدد الدواء والجرعة.',
+  ],
+  'healthGuideNoMatch': [
+    'No match for that. Pick a topic or ask the pharmacist.',
+    'لا يوجد تطابق لهذا. اختر موضوعاً أو اسأل الصيدلي.',
+  ],
+  'healthGuideBrands': ['Brands: {0}', 'الأسماء التجارية: {0}'],
+  'healthGuideDoctorIf': ['See a doctor if', 'راجع الطبيب إذا'],
+
   'healthTopics': ['Ready topics', 'مواضيع جاهزة'],
   'healthTopicCold': ['Cold', 'زكام'],
   'healthTopicHeadache': ['Headache', 'صداع'],

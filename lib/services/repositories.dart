@@ -1,6 +1,7 @@
 import 'api/server_blood_pressure_repository.dart';
 import 'api/server_blood_sugar_repository.dart';
 import 'api/server_cardio_repository.dart';
+import 'api/api_medicine_guide_repository.dart';
 import 'api/api_vitals_analyzer.dart';
 import 'api/server_medical_history_repository.dart';
 import 'api/server_medication_repository.dart';
@@ -14,6 +15,7 @@ import 'blood_sugar_repository.dart';
 import 'cardio_session_repository.dart';
 import 'vitals_analyzer.dart';
 import 'medical_history_repository.dart';
+import 'medicine_guide_repository.dart';
 import 'lab_reading_repository.dart';
 import 'medication_repository.dart';
 import 'local_blood_pressure_repository.dart';
@@ -71,3 +73,7 @@ LabReadingRepository createLabReadingRepository() =>
     ApiLabReadingRepository();
 /// Vitals: the analyzer reads a measurement and says what it means.
 VitalsAnalyzer createVitalsAnalyzer() => ApiVitalsAnalyzer();
+
+/// Drug guide: the AI service picks the options, the screen only shows them.
+MedicineGuideRepository createMedicineGuideRepository() =>
+    ApiMedicineGuideRepository();
