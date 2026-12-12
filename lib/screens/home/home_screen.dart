@@ -4,9 +4,9 @@ import 'package:flutter/material.dart';
 import '../water/water_home_screen.dart';
 import '../../app/app_locale.dart';
 import '../common/day_watcher.dart';
-import '../notifications/notifications_inbox_screen.dart';
 import '../../services/notifications/notification_repository.dart';
 import '../../services/notifications/server_notification_repository.dart';
+import '../../services/notifications/notification_bell_state.dart';
 import '../../widgets/notification_bell.dart';
 import '../profile/profile_screen.dart';
 import '../progress/progress_screen.dart';
@@ -66,10 +66,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   late final NotificationRepository _notifications =
       widget.notifications ?? ServerNotificationRepository();
 
-  // Unread notifications for the bell. The count is one small request each
-  // time the dashboard loads and again after the inbox closes.
-  int _unreadNotifications = 0;
-
   // Reloads the dashboard when the calendar day changes under an open app.
   late final DayWatcher _dayWatcher = DayWatcher((_) => _reloadAll());
 
@@ -108,6 +104,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+
+    // The bell in every header reads this one count, so the inbox this screen
+    // was given is the inbox they all open.
+    NotificationBellState.instance.repository = _notifications;
 
     WidgetsBinding.instance.addObserver(this);
     HomeTabController.requested.addListener(_handleTabRequest);
@@ -154,30 +154,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _loadWorkoutSummary();
   }
 
-  Future<void> _loadUnread() async {
-    try {
-      final int count = await _notifications.unreadCount();
-      if (!mounted) return;
-      setState(() => _unreadNotifications = count);
-    } catch (_) {
-      // No account, no server, or a refused call: the bell stays plain rather
-      // than showing a number the app cannot back up.
-      if (!mounted) return;
-      setState(() => _unreadNotifications = 0);
-    }
-  }
-
-  Future<void> _openNotifications() async {
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (_) => NotificationsInboxScreen(
-          repository: _notifications,
-        ),
-      ),
-    );
-    if (!mounted) return;
-    await _loadUnread();
-  }
+  // The count is one small request each time the dashboard loads; the bell in
+  // every header reads it from [NotificationBellState].
+  Future<void> _loadUnread() => NotificationBellState.instance.refresh();
 
   // A pushed screen (Profile) asks the shell to show one of its tabs.
   void _handleTabRequest() {
@@ -498,12 +477,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         // Light / dark / system: the same choice the settings row offers.
         const ThemeModeButton(),
 
-        // Notifications: opens the real settings screen; there is no unread
-        // badge because the app has no notification inbox.
-        NotificationBellButton(
-          unreadCount: _unreadNotifications,
-          onPressed: _openNotifications,
-        ),
+        // The same bell every header carries: the unread count on its corner,
+        // and the inbox behind it.
+        const NotificationBellAction(),
       ],
     );
   }

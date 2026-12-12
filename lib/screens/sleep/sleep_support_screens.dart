@@ -9,6 +9,7 @@ import '../../app/app_palette.dart';
 import '../../app/app_strings.dart';
 import '../../app/app_theme.dart';
 import '../../services/app_feedback.dart';
+import '../../widgets/notification_bell.dart';
 
 part 'sleep_history_screens.dart';
 part 'sleep_record_details_screen.dart';
@@ -258,6 +259,7 @@ class _SleepLogScreenState extends State<SleepLogScreen> {
           title: Text(
             _isEditing ? tr(context, 'editSleep') : tr(context, 'logSleep'),
           ),
+          actions: const <Widget>[NotificationBellAction()],
         ),
         body: SafeArea(
           child: ListView(

@@ -6,6 +6,7 @@ import '../../app/app_palette.dart';
 import '../../app/app_strings.dart';
 import '../../models/sleep_record.dart';
 import '../common/app_format.dart';
+import '../../widgets/notification_bell.dart';
 
 /// The sleep section reads its colours from the theme's palette.
 Color get sleepBlue => appPalette.accent;
@@ -305,6 +306,10 @@ class SleepHeroHeader extends StatelessWidget {
                     ),
                   ),
                   const Spacer(),
+                  // The bell every header carries. It sits on the banner's own
+                  // colour, so it is drawn in the colour the banner uses for
+                  // its text and icons.
+                  NotificationBellAction(color: appPalette.onPrimary),
                   Icon(
                     Icons.nightlight_round,
                     color: appPalette.onPrimary.withValues(alpha: 0.9),

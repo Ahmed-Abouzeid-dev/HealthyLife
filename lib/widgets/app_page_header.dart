@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../app/app_palette.dart';
 import 'app_icon_button.dart';
+import 'notification_bell.dart';
 import '../app/app_strings.dart';
 
 /// The one top bar every screen uses.
@@ -20,6 +21,7 @@ class AppPageHeader extends StatelessWidget implements PreferredSizeWidget {
     this.onBack,
     this.showBack = true,
     this.leading,
+    this.showBell = true,
   });
 
   /// The screen title. A plain [String] keeps one text style across the app.
@@ -40,6 +42,11 @@ class AppPageHeader extends StatelessWidget implements PreferredSizeWidget {
 
   /// An avatar or another leading widget that replaces the back arrow.
   final Widget? leading;
+
+  /// Whether the bar carries the notification bell. It is on for every screen,
+  /// so the bell sits in the same corner everywhere; the inbox itself turns it
+  /// off, since it is where the bell leads.
+  final bool showBell;
 
   static const double _subtitleHeight = 19;
 
@@ -101,6 +108,8 @@ class AppPageHeader extends StatelessWidget implements PreferredSizeWidget {
       ),
       actions: <Widget>[
         for (final Widget action in actions) AppIconButtonSpacer(child: action),
+        if (showBell)
+          const AppIconButtonSpacer(child: NotificationBellAction()),
         const SizedBox(width: 8),
       ],
     );
