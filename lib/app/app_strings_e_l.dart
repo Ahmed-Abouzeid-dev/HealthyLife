@@ -368,6 +368,24 @@ const Map<String, List<String>> appStringsEL = <String, List<String>>{
   'healthLabsFileMeta': ['1.2 MB · PDF', '1.2 ميجا · PDF'],
   'healthReplace': ['Replace', 'استبدال'],
   'healthRemove': ['Remove', 'إزالة'],
+  'healthLabsPickFile': ['Choose a file', 'اختر ملفًا'],
+  'healthLabsNoFile': ['No file chosen yet', 'لم يتم اختيار ملف بعد'],
+  'healthLabsNumbersHint': [
+    'Paste the report lines, for example: Hemoglobin 11.2 g/dL (13-17)',
+    'الصق سطور التحليل، مثال: الهيموجلوبين 11.2 غ/دسل (13-17)',
+  ],
+  'healthLabsNeedsText': [
+    'The file had no readable text. Type the values instead.',
+    'الملف مافيهوش نص مقروء. اكتب الأرقام بدلًا منه.',
+  ],
+  'healthLabsFailed': [
+    'Could not read the report. Try again.',
+    'تعذّرت قراءة التحليل. حاول مرة أخرى.',
+  ],
+  'healthLabsFileTooBig': [
+    'The file is larger than 12 MB.',
+    'حجم الملف أكبر من 12 ميجابايت.',
+  ],
   'healthReadResult': ['Read result', 'اقرأ النتيجة'],
   'healthLabsPrivacyNote': ['The text is read and the image is not saved.', 'يُقرأ النص ولا تُحفظ الصورة.'],
   'healthSummary': ['Summary', 'الملخص'],

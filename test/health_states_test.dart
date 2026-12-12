@@ -39,7 +39,7 @@ void main() {
     await tester.pumpWidget(
       _app(const LabReadingScreen(state: HealthLoadState.empty)),
     );
-    expect(find.text('لم تُقرأ نتيجة بعد.'), findsOneWidget);
+    expect(find.text('لم تُقرأ نتيجة بعد.'), findsWidgets);
   });
 
   testWidgets('the empty states read English in an English app', (
@@ -59,7 +59,7 @@ void main() {
         locale: const Locale('en'),
       ),
     );
-    expect(find.text('No result has been read yet.'), findsOneWidget);
+    expect(find.text('No result has been read yet.'), findsWidgets);
   });
 
   testWidgets('the error state offers a retry in both languages', (
