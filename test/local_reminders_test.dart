@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:healthylife/app/app_palette.dart';
 import 'package:healthylife/app/app_theme.dart';
 import 'package:healthylife/screens/profile/notification_settings_screen.dart';
+import 'package:healthylife/screens/profile/reminder_times_screen.dart';
 import 'package:healthylife/services/account_scope.dart';
 import 'package:healthylife/services/reminders/notification_preferences.dart';
 import 'package:healthylife/services/reminders/reminder_coordinator.dart';
@@ -209,6 +210,103 @@ void main() {
 
       expect(find.text('Meal Reminders'), findsOneWidget);
       expect(find.text('Every day at 08:00, 13:30, 20:00'), findsOneWidget);
+    });
+  });
+
+  group('the times of each reminder', () {
+    test('are stored per account, in order, without duplicates', () async {
+      await NotificationPreferences.setTimes(ReminderKind.meal, <String>[
+        '20:00',
+        '08:00',
+        '13:30',
+        '08:00',
+      ]);
+
+      expect(
+        await NotificationPreferences.timesForStored(ReminderKind.meal),
+        <String>['08:00', '13:30', '20:00'],
+      );
+    });
+
+    test('fall back to the shipped times when none were chosen', () async {
+      expect(
+        await NotificationPreferences.timesForStored(ReminderKind.sleep),
+        NotificationPreferences.sleepTimes,
+      );
+    });
+
+    test('the coordinator schedules the chosen times, not the defaults',
+        () async {
+      await NotificationPreferences.setEnabled(ReminderKind.activity, true);
+      await NotificationPreferences.setTimes(
+        ReminderKind.activity,
+        <String>['07:15'],
+      );
+
+      await ReminderCoordinator.sync();
+
+      expect(scheduler.last.single.times, <String>['07:15']);
+    });
+
+    test('a new time reschedules straight away', () async {
+      await NotificationPreferences.setEnabled(ReminderKind.workout, true);
+      await ReminderCoordinator.sync();
+      expect(scheduler.last.single.times, NotificationPreferences.workoutTimes);
+
+      await NotificationPreferences.setTimes(
+        ReminderKind.workout,
+        <String>['06:30', '21:00'],
+      );
+      await ReminderCoordinator.sync();
+
+      expect(scheduler.last.single.times, <String>['06:30', '21:00']);
+    });
+
+    testWidgets('a reminder that is on opens its times from the row', (
+      WidgetTester tester,
+    ) async {
+      tester.view.physicalSize = const Size(900, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await NotificationPreferences.setEnabled(ReminderKind.sleep, true);
+      await NotificationPreferences.setTimes(
+        ReminderKind.sleep,
+        <String>['23:15'],
+      );
+
+      await tester.pumpWidget(_app(const NotificationSettingsScreen()));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('تذكيرات النوم'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ReminderTimesScreen), findsOneWidget);
+      // One saved time is one row; the time itself is formatted for the locale.
+      expect(find.byIcon(Icons.delete_outline_rounded), findsOneWidget);
+      expect(find.text('إضافة وقت تذكير'), findsOneWidget);
+    });
+
+    testWidgets('removing a time saves it and reschedules', (
+      WidgetTester tester,
+    ) async {
+      tester.view.physicalSize = const Size(900, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      await NotificationPreferences.setEnabled(ReminderKind.meal, true);
+
+      await tester.pumpWidget(
+        _app(const ReminderTimesScreen(kind: ReminderKind.meal)),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(Icons.delete_outline_rounded), findsNWidgets(3));
+      await tester.tap(find.byIcon(Icons.delete_outline_rounded).first);
+      await tester.pumpAndSettle();
+
+      expect(
+        await NotificationPreferences.timesForStored(ReminderKind.meal),
+        hasLength(2),
+      );
+      expect(scheduler.last.single.times, hasLength(2));
     });
   });
 }

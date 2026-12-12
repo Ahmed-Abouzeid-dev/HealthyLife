@@ -91,7 +91,7 @@ class ReminderCoordinator {
           id: 'reminder_${kind.name}',
           title: isArabic ? titleAr : titleEn,
           body: isArabic ? bodyAr : englishBody[kind]!,
-          times: NotificationPreferences.timesFor(kind),
+          times: await NotificationPreferences.timesForStored(kind),
           playSound: prefs.soundEnabled,
           enableVibration: prefs.vibrationEnabled,
         ),

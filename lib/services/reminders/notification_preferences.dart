@@ -51,6 +51,25 @@ class NotificationPreferences {
     ReminderKind.meal => mealEnabled,
   };
 
+  /// The times the person chose, or the ones the reminder ships with.
+  static Future<List<String>> timesForStored(ReminderKind kind) async {
+    final prefs = await SharedPreferences.getInstance();
+    final List<String>? stored = prefs.getStringList(_timesKey(kind));
+    if (stored == null || stored.isEmpty) return timesFor(kind);
+    return List<String>.unmodifiable(stored.toList()..sort());
+  }
+
+  /// Saves the times and keeps them in `HH:mm` order, so the list reads like a
+  /// day and two identical times can never both be scheduled.
+  static Future<void> setTimes(ReminderKind kind, List<String> times) async {
+    final List<String> clean = <String>{
+      for (final String value in times)
+        if (value.trim().isNotEmpty) value.trim(),
+    }.toList()..sort();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_timesKey(kind), clean);
+  }
+
   static List<String> timesFor(ReminderKind kind) => switch (kind) {
     ReminderKind.activity => activityTimes,
     ReminderKind.workout => workoutTimes,
@@ -69,6 +88,9 @@ class NotificationPreferences {
 
   static String _kindKey(ReminderKind kind) =>
       AccountScope.key('healthylife_notification_${kind.name}_enabled');
+
+  static String _timesKey(ReminderKind kind) =>
+      AccountScope.key('healthylife_notification_${kind.name}_times');
 
   static Future<NotificationPreferences> load() async {
     final prefs = await SharedPreferences.getInstance();

@@ -9,6 +9,7 @@ import '../../services/reminders/reminder_scheduler.dart';
 import '../../app/app_palette.dart';
 import '../../app/app_strings.dart';
 import '../../widgets/app_page_header.dart';
+import 'reminder_times_screen.dart';
 
 /// HealthyLife notification preferences.
 ///
@@ -32,6 +33,8 @@ class _NotificationSettingsScreenState
   final WaterRepository _water = createWaterRepository();
 
   NotificationPreferences _preferences = NotificationPreferences.defaults;
+  final Map<ReminderKind, List<String>> _times =
+      <ReminderKind, List<String>>{};
   bool _waterEnabled = false;
   List<String> _waterTimes = const <String>[];
   bool _isLoading = true;
@@ -51,6 +54,9 @@ class _NotificationSettingsScreenState
     final preferences = await NotificationPreferences.load();
     final waterEnabled = await _water.getRemindersEnabled();
     final waterTimes = await _water.getReminderTimes();
+    for (final ReminderKind kind in ReminderKind.values) {
+      _times[kind] = await NotificationPreferences.timesForStored(kind);
+    }
     if (!mounted) return;
     setState(() {
       _preferences = preferences;
@@ -181,6 +187,9 @@ class _NotificationSettingsScreenState
                       enabled: generalEnabled,
                       onChanged: (bool value) =>
                           _setKind(ReminderKind.activity, value),
+                      onOpenTimes: _preferences.activityEnabled
+                          ? () => _openTimes(ReminderKind.activity)
+                          : null,
                     ),
                     _toggleRow(
                       title: tr(context, 'workoutReminders'),
@@ -189,6 +198,9 @@ class _NotificationSettingsScreenState
                       enabled: generalEnabled,
                       onChanged: (bool value) =>
                           _setKind(ReminderKind.workout, value),
+                      onOpenTimes: _preferences.workoutEnabled
+                          ? () => _openTimes(ReminderKind.workout)
+                          : null,
                     ),
                     _toggleRow(
                       title: tr(context, 'sleepReminders'),
@@ -197,6 +209,9 @@ class _NotificationSettingsScreenState
                       enabled: generalEnabled,
                       onChanged: (bool value) =>
                           _setKind(ReminderKind.sleep, value),
+                      onOpenTimes: _preferences.sleepEnabled
+                          ? () => _openTimes(ReminderKind.sleep)
+                          : null,
                     ),
                     _toggleRow(
                       title: tr(context, 'mealReminders'),
@@ -205,6 +220,9 @@ class _NotificationSettingsScreenState
                       enabled: generalEnabled,
                       onChanged: (bool value) =>
                           _setKind(ReminderKind.meal, value),
+                      onOpenTimes: _preferences.mealEnabled
+                          ? () => _openTimes(ReminderKind.meal)
+                          : null,
                     ),
                   ],
                 ),
@@ -219,6 +237,7 @@ class _NotificationSettingsScreenState
     required bool value,
     required Future<void> Function(bool) onChanged,
     bool enabled = true,
+    VoidCallback? onOpenTimes,
   }) {
     return _row(
       title: title,
@@ -226,6 +245,7 @@ class _NotificationSettingsScreenState
       value: value,
       isEnabled: enabled,
       onChanged: onChanged,
+      onOpenTimes: onOpenTimes,
     );
   }
 
@@ -237,11 +257,21 @@ class _NotificationSettingsScreenState
     if (!_preferences.enabledFor(kind)) {
       return tr(context, 'off');
     }
-    final String times = NotificationPreferences.timesFor(kind).join(', ');
+    final String times = (_times[kind] ?? NotificationPreferences.timesFor(kind))
+        .join(', ');
     return _text(
       'Every day at $times',
       'كل يوم الساعة $times',
     );
+  }
+
+  /// Opens the times of a reminder that is on. A reminder that is off has no
+  /// times to edit yet, so tapping its row turns it on instead.
+  Future<void> _openTimes(ReminderKind kind) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(builder: (_) => ReminderTimesScreen(kind: kind)),
+    );
+    await _load();
   }
 
   Future<void> _setKind(ReminderKind kind, bool value) async {
@@ -255,12 +285,16 @@ class _NotificationSettingsScreenState
     required bool value,
     required bool isEnabled,
     required Future<void> Function(bool)? onChanged,
+    VoidCallback? onOpenTimes,
   }) {
     final active = isEnabled && onChanged != null;
     // The whole row is the target, not just the switch: 48 high and easy to
-    // hit with a thumb.
+    // hit with a thumb. A reminder that is on opens its times from the row,
+    // the way the water reminder does, and the switch stays the on/off.
     return InkWell(
-      onTap: active ? () => onChanged(!value) : null,
+      onTap: !active
+          ? null
+          : (onOpenTimes != null ? onOpenTimes : () => onChanged(!value)),
       borderRadius: BorderRadius.circular(12),
       child: Padding(
         padding: const EdgeInsetsDirectional.symmetric(vertical: 2),
