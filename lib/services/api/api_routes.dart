@@ -44,6 +44,10 @@ abstract final class ApiRoutes {
   // Lab reading (the AI service, proxied under /api/ai).
   static const String labsRead = '/api/ai/v1/labs/read';
   static const String labsReadText = '/api/ai/v1/labs/read-text';
+  // The AI service, proxied under /api/ai.
+  static const String vitalsAnalyze = '/api/ai/v1/vitals/analyze';
+  static const String medicineGuide = '/api/ai/v1/medicines/guide';
+  static const String medicineNeeds = '/api/ai/v1/medicines/needs';
 
   // Water
   static const String waterToday = '/api/Water/today';
