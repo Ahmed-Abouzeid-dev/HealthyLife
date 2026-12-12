@@ -12,6 +12,7 @@ import 'package:healthylife/services/api/server_blood_pressure_repository.dart';
 import 'package:healthylife/services/api/server_blood_sugar_repository.dart';
 import 'package:healthylife/services/api/server_medical_history_repository.dart';
 import 'package:healthylife/services/api/server_medication_repository.dart';
+import 'package:healthylife/services/api/api_action_result.dart';
 import 'package:healthylife/services/auth_service.dart';
 import 'package:healthylife/services/local_blood_pressure_repository.dart';
 import 'package:healthylife/services/local_blood_sugar_repository.dart';
@@ -87,6 +88,23 @@ class _FakeAuth implements AuthService {
       const AuthResult(ok: false);
 
   @override
+  Future<ApiActionResult> requestPasswordReset({required String email}) async =>
+      const ApiActionResult(ok: false);
+
+  @override
+  Future<ApiActionResult> verifyPasswordResetOtp({
+    required String email,
+    required String otp,
+  }) async => const ApiActionResult(ok: false);
+
+  @override
+  Future<ApiActionResult> resetPassword({
+    required String email,
+    required String token,
+    required String newPassword,
+  }) async => const ApiActionResult(ok: false);
+
+  @override
   Future<bool> changePassword({
     required String currentPassword,
     required String newPassword,
@@ -121,6 +139,21 @@ class _Calls {
             'content-type': 'application/json; charset=utf-8',
           },
         );
+      }),
+    ),
+  );
+}
+
+/// A client that never answers, the way a phone with no network behaves.
+class _Offline {
+  int attempts = 0;
+
+  ApiSync get sync => ApiSync(
+    client: ApiClient(
+      config: _config,
+      httpClient: MockClient((http.Request request) async {
+        attempts++;
+        throw http.ClientException('offline');
       }),
     ),
   );
@@ -485,6 +518,104 @@ void main() {
 
       expect(calls.requests.length, 1);
       expect((await repository.getReadings()).length, 1);
+    });
+  });
+
+  group('a phone with no network', () {
+    test('a reading stays on the device and the send is tried twice', () async {
+      final _Offline offline = _Offline();
+      final ServerBloodPressureRepository repository =
+          ServerBloodPressureRepository(
+            local: LocalBloodPressureRepository(),
+            sync: offline.sync,
+          );
+
+      await repository.addReading(
+        systolic: 125,
+        diastolic: 82,
+        measuredAt: DateTime.now(),
+      );
+
+      expect(offline.attempts, ApiSync.networkAttempts);
+      expect((await repository.getReadings()).length, 1);
+    });
+
+    test('a medication stays on the device and gets no server id', () async {
+      final _Offline offline = _Offline();
+      final ServerMedicationRepository repository = ServerMedicationRepository(
+        local: LocalMedicationRepository(),
+        sync: offline.sync,
+      );
+      final medication = await repository.addMedication(
+        name: 'دواء',
+        dose: 'حبة',
+        times: <String>['09:00'],
+      );
+
+      expect(offline.attempts, ApiSync.networkAttempts);
+      // Deleting it afterwards sends nothing: the server never had it.
+      final int before = offline.attempts;
+      await repository.deleteMedication(medication.id);
+      expect(offline.attempts, before);
+      expect(await repository.getMedications(), isEmpty);
+    });
+
+    test('a server error is not repeated', () async {
+      final _Calls calls = _Calls(status: 500);
+      final ServerBloodSugarRepository repository = ServerBloodSugarRepository(
+        local: LocalBloodSugarRepository(),
+        sync: calls.sync,
+      );
+      await repository.addReading(
+        value: 110,
+        context: BloodSugarContext.random,
+        measuredAt: DateTime.now(),
+      );
+
+      expect(calls.requests.length, 1);
+      expect((await repository.getReadings()).length, 1);
+    });
+  });
+
+  group('the cache belongs to one account', () {
+    test('two accounts never see each other rows', () async {
+      AccountScope.set('user-a');
+      await LocalBloodPressureRepository().addReading(
+        systolic: 121,
+        diastolic: 79,
+        measuredAt: DateTime.now(),
+      );
+      await LocalMedicalHistoryRepository().save(
+        const MedicalHistory(allergies: <String>['البنسلين']),
+      );
+      await LocalMedicationRepository().addMedication(
+        name: 'دواء أ',
+        dose: 'حبة',
+        times: <String>['08:00'],
+      );
+
+      AccountScope.set('user-b');
+      expect(await LocalBloodPressureRepository().getReadings(), isEmpty);
+      expect((await LocalMedicalHistoryRepository().getHistory()).isEmpty, isTrue);
+      expect(await LocalMedicationRepository().getMedications(), isEmpty);
+
+      await LocalBloodPressureRepository().addReading(
+        systolic: 140,
+        diastolic: 95,
+        measuredAt: DateTime.now(),
+      );
+      expect(
+        (await LocalBloodPressureRepository().getReadings()).single.systolic,
+        140,
+      );
+
+      AccountScope.set('user-a');
+      final List<BloodPressureReading> first =
+          await LocalBloodPressureRepository().getReadings();
+      expect(first.length, 1);
+      expect(first.single.systolic, 121);
+      expect((await LocalMedicalHistoryRepository().getHistory()).allergies,
+          <String>['البنسلين']);
     });
   });
 }

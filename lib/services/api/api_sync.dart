@@ -23,19 +23,37 @@ class ApiSync {
   /// True when there is an account to send data for.
   bool get isSignedIn => AuthService.instance.currentAccount != null;
 
+  /// How many times a call that never reached the server is tried again.
+  ///
+  /// Only a call that got no answer at all is repeated: a timeout or a server
+  /// error may have written the row already, and repeating a write would add
+  /// it twice.
+  static const int networkAttempts = 2;
+
+  static const Duration retryDelay = Duration(milliseconds: 300);
+
   /// Runs [call] when someone is signed in, and never throws.
   Future<void> attempt(
     String where,
     Future<void> Function(ApiClient client) call,
   ) async {
     if (!isSignedIn) return;
-    try {
-      await call(client);
-    } on ApiException catch (error) {
-      // The message is the server's; the local write already happened.
-      AppLog.warn('lib/services/api/api_sync.dart $where', error);
-    } catch (error) {
-      AppLog.warn('lib/services/api/api_sync.dart $where', error);
+    for (int attempt = 1; ; attempt++) {
+      try {
+        await call(client);
+        return;
+      } on ApiException catch (error) {
+        // The message is the server's; the local write already happened.
+        AppLog.warn('lib/services/api/api_sync.dart $where', error);
+        if (error.failure != ApiFailure.network ||
+            attempt >= networkAttempts) {
+          return;
+        }
+        await Future<void>.delayed(retryDelay);
+      } catch (error) {
+        AppLog.warn('lib/services/api/api_sync.dart $where', error);
+        return;
+      }
     }
   }
 }
