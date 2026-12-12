@@ -271,6 +271,7 @@ class _TextField extends StatelessWidget {
     this.keyboardType,
     this.onSubmitted,
     this.height = 48,
+    this.maxLines = 1,
   });
 
   final TextEditingController controller;
@@ -278,23 +279,32 @@ class _TextField extends StatelessWidget {
   final TextInputType? keyboardType;
   final ValueChanged<String>? onSubmitted;
   final double height;
+  final int maxLines;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       height: height,
-      padding: const EdgeInsets.symmetric(horizontal: 13),
+      padding: EdgeInsets.symmetric(
+        horizontal: 13,
+        vertical: maxLines == 1 ? 0 : 10,
+      ),
       decoration: BoxDecoration(
         color: appPalette.fieldFill,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: appPalette.border),
       ),
-      alignment: AlignmentDirectional.centerStart,
+      alignment: maxLines == 1
+          ? AlignmentDirectional.centerStart
+          : AlignmentDirectional.topStart,
       child: TextField(
         controller: controller,
         keyboardType: keyboardType,
         onSubmitted: onSubmitted,
-        textInputAction: TextInputAction.done,
+        maxLines: maxLines,
+        textInputAction: maxLines == 1
+            ? TextInputAction.done
+            : TextInputAction.newline,
         style: TextStyle(
           color: appPalette.text,
           fontSize: 13.5,
@@ -995,6 +1005,7 @@ class _LabReadingScreenState extends State<LabReadingScreen> {
                 controller: _values,
                 hint: tr(context, 'healthLabsNumbersHint'),
                 height: 116,
+                maxLines: 5,
               ),
             ],
           ),
