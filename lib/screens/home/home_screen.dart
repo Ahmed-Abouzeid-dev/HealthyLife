@@ -4,7 +4,10 @@ import 'package:flutter/material.dart';
 import '../water/water_home_screen.dart';
 import '../../app/app_locale.dart';
 import '../common/day_watcher.dart';
-import '../profile/notification_settings_screen.dart';
+import '../notifications/notifications_inbox_screen.dart';
+import '../../services/notifications/notification_repository.dart';
+import '../../services/notifications/server_notification_repository.dart';
+import '../../widgets/notification_bell.dart';
 import '../profile/profile_screen.dart';
 import '../progress/progress_screen.dart';
 import '../health/health_home_screen.dart';
@@ -39,11 +42,19 @@ part 'activity_details_screen.dart';
 /// their tabs write to. Steps have no data source yet, so that card says so
 /// instead of showing a number.
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, this.stepsController});
+  const HomeScreen({
+    super.key,
+    this.stepsController,
+    this.notifications,
+  });
 
   /// Tests and previews pass their own controller so the screen never touches
   /// the phone's health store.
   final StepsController? stepsController;
+
+  /// The inbox the bell opens, and the count it shows. Tests pass their own;
+  /// the app falls back to the server repository.
+  final NotificationRepository? notifications;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -51,6 +62,13 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   int _selectedIndex = 0;
+
+  late final NotificationRepository _notifications =
+      widget.notifications ?? ServerNotificationRepository();
+
+  // Unread notifications for the bell. The count is one small request each
+  // time the dashboard loads and again after the inbox closes.
+  int _unreadNotifications = 0;
 
   // Reloads the dashboard when the calendar day changes under an open app.
   late final DayWatcher _dayWatcher = DayWatcher((_) => _reloadAll());
@@ -129,10 +147,36 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   void _reloadAll() {
+    _loadUnread();
     _loadWaterSummary();
     _loadProfileName();
     _loadNutritionSummary();
     _loadWorkoutSummary();
+  }
+
+  Future<void> _loadUnread() async {
+    try {
+      final int count = await _notifications.unreadCount();
+      if (!mounted) return;
+      setState(() => _unreadNotifications = count);
+    } catch (_) {
+      // No account, no server, or a refused call: the bell stays plain rather
+      // than showing a number the app cannot back up.
+      if (!mounted) return;
+      setState(() => _unreadNotifications = 0);
+    }
+  }
+
+  Future<void> _openNotifications() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => NotificationsInboxScreen(
+          repository: _notifications,
+        ),
+      ),
+    );
+    if (!mounted) return;
+    await _loadUnread();
   }
 
   // A pushed screen (Profile) asks the shell to show one of its tabs.
@@ -456,21 +500,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
         // Notifications: opens the real settings screen; there is no unread
         // badge because the app has no notification inbox.
-        IconButton(
-          tooltip: _homeText(context, 'notifications'),
-          onPressed: () async {
-            await Navigator.of(context).push<void>(
-              MaterialPageRoute<void>(
-                builder: (_) => const NotificationSettingsScreen(),
-              ),
-            );
-          },
-          visualDensity: VisualDensity.compact,
-          icon: Icon(
-            Icons.notifications_none_rounded,
-            color: appPalette.text,
-            size: 27,
-          ),
+        NotificationBellButton(
+          unreadCount: _unreadNotifications,
+          onPressed: _openNotifications,
         ),
       ],
     );

@@ -9,6 +9,7 @@ import 'package:healthylife/services/storage/secure_store.dart';
 
 import 'package:healthylife/screens/home/home_screen.dart';
 import 'package:healthylife/screens/profile/notification_settings_screen.dart';
+import 'package:healthylife/screens/notifications/notifications_inbox_screen.dart';
 import 'package:healthylife/screens/health/health_home_screen.dart';
 
 Widget _app(Widget child) => MaterialApp(
@@ -51,16 +52,20 @@ void main() {
     },
   );
 
-  testWidgets('the dashboard bell opens the notification settings', (
+  testWidgets('the dashboard bell opens the notifications inbox', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(_app(const HomeScreen()));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
 
     await tester.tap(find.byIcon(Icons.notifications_none_rounded));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
 
-    expect(find.byType(NotificationSettingsScreen), findsOneWidget);
+    expect(find.byType(NotificationsInboxScreen), findsOneWidget);
+    // The switches live in the profile settings, not behind the bell.
+    expect(find.byType(NotificationSettingsScreen), findsNothing);
   });
 
   testWidgets('the start-analysis button says the assistant needs an AI key', (
