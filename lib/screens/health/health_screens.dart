@@ -9,6 +9,7 @@ import '../../app/app_strings.dart';
 import '../../models/medical_history.dart';
 import '../../models/lab_report.dart';
 import '../../models/medication.dart';
+import '../../models/medicine_guide.dart';
 import '../../models/vitals.dart';
 import '../../models/vitals_assessment.dart';
 import '../../models/weight_entry.dart';
@@ -19,6 +20,7 @@ import '../../services/medical_history_repository.dart';
 import '../../services/api/api_exception.dart';
 import '../../services/lab_reading_repository.dart';
 import '../../services/medication_repository.dart';
+import '../../services/medicine_guide_repository.dart';
 import '../../services/profile_data_store.dart';
 import '../../services/reminders/reminder_coordinator.dart';
 import '../../services/repositories.dart';
@@ -217,16 +219,12 @@ class _Label extends StatelessWidget {
 class _Input extends StatelessWidget {
   const _Input({
     required this.value,
-    this.muted = false,
     this.trailing,
-    this.height = 48,
     this.onTap,
   });
 
   final String value;
-  final bool muted;
   final IconData? trailing;
-  final double height;
   final VoidCallback? onTap;
 
   @override
@@ -235,7 +233,7 @@ class _Input extends StatelessWidget {
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
       child: Container(
-      height: height,
+      height: 48,
       padding: const EdgeInsets.symmetric(horizontal: 13),
       decoration: BoxDecoration(
         color: appPalette.fieldFill,
@@ -250,7 +248,7 @@ class _Input extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                color: muted ? appPalette.muted : appPalette.text,
+                color: appPalette.text,
                 fontSize: 13.5,
                 fontWeight: FontWeight.w600,
               ),
@@ -2736,69 +2734,538 @@ class _MedicationRemindersScreenState
 // 5. Drug guide
 // ---------------------------------------------------------------------------
 
-class DrugGuideScreen extends StatelessWidget {
-  DrugGuideScreen({super.key});
+class DrugGuideScreen extends StatefulWidget {
+  const DrugGuideScreen({super.key, this.repository});
+
+  /// The guide the tests hand in; the app builds the server one.
+  final MedicineGuideRepository? repository;
+
+  @override
+  State<DrugGuideScreen> createState() => _DrugGuideScreenState();
+}
+
+class _DrugGuideScreenState extends State<DrugGuideScreen> {
+  late final MedicineGuideRepository _repository =
+      widget.repository ?? createMedicineGuideRepository();
+
+  final TextEditingController _query = TextEditingController();
+
+  /// The topics the service lists. Empty means the built-in chips stay.
+  List<MedicineTopic> _topics = <MedicineTopic>[];
+  MedicineGuideResult? _result;
+  bool _asking = false;
+  String _errorText = '';
+  String _askedQuery = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _query.addListener(() => setState(() {}));
+    unawaited(_loadTopics());
+  }
+
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
+  }
+
+  String get _lang =>
+      Localizations.localeOf(context).languageCode == 'ar' ? 'ar' : 'en';
+
+  bool get _canAsk => _query.text.trim().length >= 2;
+
+  /// The chips come from the service; a failure leaves the built-in topics.
+  Future<void> _loadTopics() async {
+    try {
+      final List<MedicineTopic> topics = await _repository.topics();
+      if (!mounted || topics.isEmpty) return;
+      setState(() => _topics = topics);
+    } catch (_) {
+      // The screen keeps the topics it shipped with.
+    }
+  }
+
+  Future<void> _ask(String raw) async {
+    final String query = raw.trim();
+    if (query.length < 2) return;
+    setState(() {
+      _asking = true;
+      _errorText = '';
+      _result = null;
+      _askedQuery = query;
+    });
+    try {
+      final MedicineGuideResult result = await _repository.guide(
+        query: query,
+        lang: _lang,
+      );
+      if (!mounted) return;
+      setState(() {
+        _asking = false;
+        _result = result;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _asking = false;
+        _result = null;
+        _errorText = _errorMessage(error);
+      });
+    }
+  }
+
+  /// Says what actually went wrong, so a signed-out session and a dead
+  /// network do not look the same to the person holding the phone.
+  String _errorMessage(Object error) {
+    if (error is ApiException) {
+      return switch (error.failure) {
+        ApiFailure.unauthorized => tr(context, 'healthGuideSession'),
+        ApiFailure.forbidden => tr(context, 'healthGuideForbidden'),
+        ApiFailure.network => tr(context, 'healthGuideNetwork'),
+        ApiFailure.timeout => tr(context, 'healthGuideTimeout'),
+        _ => error.messages.isNotEmpty
+            ? error.messages.first
+            : tr(context, 'healthGuideFailed'),
+      };
+    }
+    return tr(context, 'healthGuideFailed');
+  }
 
   @override
   Widget build(BuildContext context) {
-    return _page(context, tr(context, 'healthGuideTitle'), tr(context, 'healthGuideSubtitle'), <Widget>[
-      _Card(
-        children: <Widget>[
-          _Input(
-            value: tr(context, 'healthGuideHint'),
-            muted: true,
-            trailing: Icons.search_rounded,
-            height: 50,
+    return _page(
+      context,
+      tr(context, 'healthGuideTitle'),
+      tr(context, 'healthGuideSubtitle'),
+      <Widget>[
+        _Card(
+          children: <Widget>[
+            _TextField(
+              controller: _query,
+              hint: tr(context, 'healthGuideHint'),
+              onSubmitted: _canAsk ? _ask : null,
+            ),
+            const SizedBox(height: 11),
+            _PrimaryButton(
+              label: tr(context, 'healthShowOptions'),
+              icon: Icons.search_rounded,
+              busy: _asking,
+              onPressed: _canAsk ? () => unawaited(_ask(_query.text)) : null,
+            ),
+          ],
+        ),
+        SizedBox(height: 18),
+        _SectionTitle(tr(context, 'healthTopics')),
+        SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: <Widget>[
+            if (_topics.isEmpty) ...<Widget>[
+              _Chip(
+                label: tr(context, 'healthTopicCold'),
+                onTap: () => _tapTopic(tr(context, 'healthTopicCold')),
+              ),
+              _Chip(
+                label: tr(context, 'healthTopicHeadache'),
+                onTap: () => _tapTopic(tr(context, 'healthTopicHeadache')),
+              ),
+              _Chip(
+                label: tr(context, 'healthTopicCramps'),
+                onTap: () => _tapTopic(tr(context, 'healthTopicCramps')),
+              ),
+              _Chip(
+                label: tr(context, 'healthTopicAllergy'),
+                onTap: () => _tapTopic(tr(context, 'healthTopicAllergy')),
+              ),
+              _Chip(
+                label: tr(context, 'healthTopicBackPain'),
+                onTap: () => _tapTopic(tr(context, 'healthTopicBackPain')),
+              ),
+              _Chip(
+                label: tr(context, 'healthTopicNervePain'),
+                onTap: () => _tapTopic(tr(context, 'healthTopicNervePain')),
+              ),
+              _Chip(
+                label: tr(context, 'healthTopicVitaminC'),
+                onTap: () => _tapTopic(tr(context, 'healthTopicVitaminC')),
+              ),
+            ] else
+              for (final MedicineTopic topic in _topics)
+                _Chip(
+                  label: _arabic
+                      ? (topic.titleAr.isEmpty ? topic.titleEn : topic.titleAr)
+                      : (topic.titleEn.isEmpty ? topic.titleAr : topic.titleEn),
+                  onTap: () => _tapTopic(
+                    _arabic
+                        ? (topic.titleAr.isEmpty
+                              ? topic.titleEn
+                              : topic.titleAr)
+                        : (topic.titleEn.isEmpty
+                              ? topic.titleAr
+                              : topic.titleEn),
+                  ),
+                ),
+          ],
+        ),
+        if (_asking) ...<Widget>[
+          const SizedBox(height: 18),
+          _GuideStateCard(
+            icon: Icons.hourglass_bottom_rounded,
+            text: tr(context, 'healthGuideAsking'),
+            busy: true,
           ),
-          const SizedBox(height: 11),
-          _PrimaryButton(
-            label: tr(context, 'healthShowOptions'),
-            icon: Icons.search_rounded,
+        ] else if (_errorText.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 18),
+          _GuideStateCard(
+            icon: Icons.cloud_off_rounded,
+            text: _errorText,
+            actionLabel: tr(context, 'healthGuideRetry'),
+            onAction: () => unawaited(_ask(_askedQuery)),
           ),
-        ],
+        ] else if (_result != null)
+          ..._answerCards(context, _result!),
+        const SizedBox(height: 18),
+        _Card(
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                Icon(
+                  Icons.info_outline_rounded,
+                  size: 18,
+                  color: appPalette.accent,
+                ),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    tr(context, 'healthGuideNote'),
+                    style: TextStyle(
+                      color: appPalette.text,
+                      fontSize: 12,
+                      height: 1.4,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  bool get _arabic => Localizations.localeOf(context).languageCode == 'ar';
+
+  void _tapTopic(String label) {
+    _query.text = label;
+    unawaited(_ask(label));
+  }
+
+  List<Widget> _answerCards(BuildContext context, MedicineGuideResult result) {
+    final List<Widget> cards = <Widget>[];
+    if (result.isReferral) {
+      cards.add(const SizedBox(height: 18));
+      cards.add(
+        _GuideStateCard(
+          icon: Icons.medical_services_outlined,
+          text: _arabic
+              ? _firstText(<String>[
+                  result.referralAr,
+                  result.doctorAdviceAr,
+                ], tr(context, 'healthGuideReferral'))
+              : _firstText(<String>[
+                  result.referralEn,
+                  result.doctorAdviceEn,
+                ], tr(context, 'healthGuideReferral')),
+        ),
+      );
+      return cards;
+    }
+    if (!result.hasOptions) {
+      cards.add(const SizedBox(height: 18));
+      cards.add(
+        _GuideStateCard(
+          icon: Icons.search_off_rounded,
+          text: _firstText(
+            _arabic
+                ? <String>[result.messageAr]
+                : <String>[result.messageEn],
+            tr(context, 'healthGuideNoMatch'),
+          ),
+        ),
+      );
+      if (result.suggestions.isNotEmpty) {
+        cards.add(const SizedBox(height: 10));
+        cards.add(
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: <Widget>[
+              for (final MedicineTopic topic in result.suggestions.take(8))
+                _Chip(
+                  label: _arabic
+                      ? (topic.titleAr.isEmpty ? topic.titleEn : topic.titleAr)
+                      : (topic.titleEn.isEmpty ? topic.titleAr : topic.titleEn),
+                  onTap: () => _tapTopic(
+                    _arabic
+                        ? (topic.titleAr.isEmpty
+                              ? topic.titleEn
+                              : topic.titleAr)
+                        : (topic.titleEn.isEmpty
+                              ? topic.titleAr
+                              : topic.titleEn),
+                  ),
+                ),
+            ],
+          ),
+        );
+      }
+      return cards;
+    }
+
+    if (result.match == 'closest') {
+      final String note = _arabic ? result.matchNoteAr : result.matchNoteEn;
+      if (note.isNotEmpty) {
+        cards.add(const SizedBox(height: 18));
+        cards.add(_GuideStateCard(icon: Icons.info_outline_rounded, text: note));
+      }
+    }
+    for (final MedicineNeed need in result.needs) {
+      cards.add(const SizedBox(height: 14));
+      cards.add(_MedicineNeedCard(need: need, arabic: _arabic));
+    }
+    final String safety = _arabic ? result.safetyAr : result.safetyEn;
+    if (safety.isNotEmpty) {
+      cards.add(const SizedBox(height: 14));
+      cards.add(_GuideStateCard(icon: Icons.shield_outlined, text: safety));
+    }
+    return cards;
+  }
+
+  String _firstText(List<String> values, String fallback) {
+    for (final String value in values) {
+      if (value.trim().isNotEmpty) return value;
+    }
+    return fallback;
+  }
+}
+
+/// One card of the guide's answer, or the state the screen is in.
+class _GuideStateCard extends StatelessWidget {
+  const _GuideStateCard({
+    required this.icon,
+    required this.text,
+    this.busy = false,
+    this.actionLabel,
+    this.onAction,
+  });
+
+  final IconData icon;
+  final String text;
+  final bool busy;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: appPalette.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: appPalette.border),
       ),
-      SizedBox(height: 18),
-      _SectionTitle(tr(context, 'healthTopics')),
-      SizedBox(height: 10),
-      Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: <Widget>[
-          _Chip(label: tr(context, 'healthTopicCold')),
-          _Chip(label: tr(context, 'healthTopicHeadache')),
-          _Chip(label: tr(context, 'healthTopicCramps')),
-          _Chip(label: tr(context, 'healthTopicAllergy')),
-          _Chip(label: tr(context, 'healthTopicBackPain')),
-          _Chip(label: tr(context, 'healthTopicNervePain')),
-          _Chip(label: tr(context, 'healthTopicVitaminC')),
-          _Chip(label: tr(context, 'healthMoreTopics'), icon: Icons.add_rounded),
-        ],
-      ),
-      const SizedBox(height: 18),
-      _Card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Icon(
-                Icons.info_outline_rounded,
-                size: 18,
-                color: appPalette.accent,
-              ),
-              SizedBox(width: 8),
+              if (busy)
+                const Padding(
+                  padding: EdgeInsets.only(top: 2, right: 2, left: 2),
+                  child: SizedBox(
+                    width: 14,
+                    height: 14,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                )
+              else
+                Icon(icon, size: 18, color: appPalette.accent),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  tr(context, 'healthGuideNote'),
+                  text,
                   style: TextStyle(
                     color: appPalette.text,
-                    fontSize: 12,
-                    height: 1.4,
+                    fontSize: 13,
+                    height: 1.6,
                   ),
                 ),
               ),
             ],
           ),
+          if (actionLabel != null && onAction != null) ...<Widget>[
+            const SizedBox(height: 10),
+            _GhostButton(
+              label: actionLabel!,
+              icon: Icons.refresh_rounded,
+              onPressed: onAction,
+            ),
+          ],
         ],
       ),
-    ]);
+    );
+  }
+}
+
+/// A need and the options the guide lists for it.
+class _MedicineNeedCard extends StatelessWidget {
+  const _MedicineNeedCard({required this.need, required this.arabic});
+
+  final MedicineNeed need;
+  final bool arabic;
+
+  String _pick(String ar, String en) {
+    if (arabic) return ar.isEmpty ? en : ar;
+    return en.isEmpty ? ar : en;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final String title = _pick(need.titleAr, need.titleEn);
+    final List<String> doctorIf = arabic ? need.doctorIfAr : need.doctorIfEn;
+    final String note = _pick(need.noteAr, need.noteEn);
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: appPalette.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: appPalette.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            title,
+            style: TextStyle(
+              color: appPalette.text,
+              fontSize: 15,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          if (note.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 6),
+            Text(
+              note,
+              style: TextStyle(
+                color: appPalette.muted,
+                fontSize: 12.5,
+                height: 1.6,
+              ),
+            ),
+          ],
+          for (final MedicineOption option in need.options) ...<Widget>[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: appPalette.fieldFill,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: Text(
+                          _pick(option.genericAr, option.genericEn),
+                          style: TextStyle(
+                            color: appPalette.text,
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      if (option.formAr.isNotEmpty || option.formEn.isNotEmpty)
+                        Text(
+                          _pick(option.formAr, option.formEn),
+                          style: TextStyle(
+                            color: appPalette.muted,
+                            fontSize: 11.5,
+                          ),
+                        ),
+                    ],
+                  ),
+                  if (option.usesAr.isNotEmpty || option.usesEn.isNotEmpty) ...[
+                    const SizedBox(height: 5),
+                    Text(
+                      _pick(option.usesAr, option.usesEn),
+                      style: TextStyle(
+                        color: appPalette.text,
+                        fontSize: 12.5,
+                        height: 1.6,
+                      ),
+                    ),
+                  ],
+                  if (option.brands.isNotEmpty) ...[
+                    const SizedBox(height: 5),
+                    Text(
+                      trArgs(context, 'healthGuideBrands', <String>[
+                        option.brands.join('، '),
+                      ]),
+                      style: TextStyle(
+                        color: appPalette.muted,
+                        fontSize: 11.5,
+                        height: 1.5,
+                      ),
+                    ),
+                  ],
+                  if (option.cautionsAr.isNotEmpty ||
+                      option.cautionsEn.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      _pick(option.cautionsAr, option.cautionsEn),
+                      style: TextStyle(
+                        color: appPalette.warning,
+                        fontSize: 11.5,
+                        height: 1.6,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+          if (doctorIf.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 10),
+            Text(
+              tr(context, 'healthGuideDoctorIf'),
+              style: TextStyle(
+                color: appPalette.text,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 4),
+            for (final String line in doctorIf)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 3),
+                child: Text(
+                  '• $line',
+                  style: TextStyle(
+                    color: appPalette.text,
+                    fontSize: 12.5,
+                    height: 1.6,
+                  ),
+                ),
+              ),
+          ],
+        ],
+      ),
+    );
   }
 }
