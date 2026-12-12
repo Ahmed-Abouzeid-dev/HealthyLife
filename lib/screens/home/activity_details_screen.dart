@@ -189,6 +189,7 @@ const Map<String, List<String>> _homeStrings = {
   ],
   'nutrition': ['Nutrition', 'التغذية'],
   'sleep': ['Sleep', 'النوم'],
+  'health': ['Health', 'صحة'],
   'water': ['Water', 'المياه'],
   'aiTitle': ['AI Exercise Assistant', 'المساعد الذكي للتمارين'],
   'aiDescription': [

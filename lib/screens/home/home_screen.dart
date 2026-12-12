@@ -7,14 +7,13 @@ import '../common/day_watcher.dart';
 import '../profile/notification_settings_screen.dart';
 import '../profile/profile_screen.dart';
 import '../progress/progress_screen.dart';
+import '../health/health_home_screen.dart';
 import 'home_tabs.dart';
 import '../../services/local_water_repository.dart';
 import '../../services/profile_data_store.dart';
 import '../nutrition/nutrition_home_screen.dart';
-import '../sleep/sleep_home_screen.dart';
 import '../../services/nutrition_repository.dart';
 import '../../services/repositories.dart';
-import '../../services/sleep_repository.dart';
 import '../../services/cardio_workout_history_repository.dart';
 import '../../services/workout_daily_summary.dart';
 import '../../services/workout_history_repository.dart';
@@ -22,7 +21,6 @@ import '../workouts/workout_ui.dart';
 import '../workouts/workouts_home_screen.dart';
 import '../common/app_format.dart';
 import '../nutrition/nutrition_ui.dart';
-import '../sleep/sleep_ui.dart';
 import '../water/water_ui.dart';
 import '../../app/app_palette.dart';
 import '../../app/app_strings.dart';
@@ -37,7 +35,7 @@ part 'activity_details_screen.dart';
 
 /// HealthyLife Home Page.
 ///
-/// The nutrition, water, sleep and workout cards read the same local storage
+/// The nutrition, water, workout and health cards read the same local storage
 /// their tabs write to. Steps have no data source yet, so that card says so
 /// instead of showing a number.
 class HomeScreen extends StatefulWidget {
@@ -87,16 +85,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   bool _nutritionSummaryLoading = true;
   bool _nutritionSummaryFailed = false;
 
-  // Sleep repository and today's summary
-  final SleepRepository _sleepRepository = createSleepRepository();
-
-  int _todaySleepMinutes = 0;
-  int _sleepGoalMinutes = 8 * 60;
-
-  bool _hasTodaySleepRecord = false;
-  bool _sleepSummaryLoading = true;
-  bool _sleepSummaryFailed = false;
-
   bool get _isArabic => Localizations.localeOf(context).languageCode == 'ar';
 
   @override
@@ -144,7 +132,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _loadWaterSummary();
     _loadProfileName();
     _loadNutritionSummary();
-    _loadTodaySleepSummary();
     _loadWorkoutSummary();
   }
 
@@ -215,51 +202,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       setState(() {
         _nutritionSummaryLoading = false;
         _nutritionSummaryFailed = true;
-      });
-    }
-  }
-
-  // Load today's sleep records and sleep goal
-  Future<void> _loadTodaySleepSummary() async {
-    try {
-      final today = DateTime.now();
-
-      final records = await _sleepRepository.getRecords();
-
-      final goal = await _sleepRepository.getSleepGoalMinutes();
-
-      // Count sleep sessions by the date the user woke up.
-      final todayRecords = records.where((record) {
-        final wakeUp = record.wakeUpAt;
-
-        return wakeUp.year == today.year &&
-            wakeUp.month == today.month &&
-            wakeUp.day == today.day;
-      }).toList();
-
-      // Add all sleep sessions completed today.
-      final totalMinutes = todayRecords.fold<int>(
-        0,
-        (total, record) => total + record.durationMinutes,
-      );
-
-      if (!mounted) return;
-
-      setState(() {
-        _todaySleepMinutes = totalMinutes;
-        _sleepGoalMinutes = goal;
-        _hasTodaySleepRecord = todayRecords.isNotEmpty;
-        _sleepSummaryLoading = false;
-      });
-    } catch (error) {
-      if (kDebugMode) {
-        debugPrint('Failed to load sleep summary: $error');
-      }
-      if (!mounted) return;
-
-      setState(() {
-        _sleepSummaryLoading = false;
-        _sleepSummaryFailed = true;
       });
     }
   }
@@ -372,10 +314,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           },
         );
       case 3:
-        return SleepHomeScreen(
+        return HealthHomeScreen(
           onBack: () {
             setState(() => _selectedIndex = 0);
-            _loadTodaySleepSummary();
           },
         );
       case 4:
@@ -588,30 +529,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         },
       ),
       _MetricData(
-        title: _homeText(context, 'sleep'),
-        loading: _sleepSummaryLoading,
-        value: _hasTodaySleepRecord
-            ? sleepLocalizedDuration(context, _todaySleepMinutes)
-            : appText(context, 'Not logged today', 'لا يوجد تسجيل اليوم'),
-        subtitle: _sleepSummaryFailed
-            ? appLoadFailedLabel(context)
-            : appText(
-                context,
-                'Sleep goal: ${sleepLocalizedDuration(context, _sleepGoalMinutes)}',
-                'هدف النوم: ${sleepLocalizedDuration(context, _sleepGoalMinutes)}',
-              ),
-        icon: Icons.bedtime_rounded,
-        iconColor: appPalette.purple,
-        iconBackground: appPalette.tintPurple,
-        progress:
-            _sleepSummaryFailed ||
-                !_hasTodaySleepRecord ||
-                _sleepGoalMinutes <= 0
-            ? 0.0
-            : (_todaySleepMinutes / _sleepGoalMinutes)
-                  .clamp(0.0, 1.0)
-                  .toDouble(),
-        progressColor: appPalette.purple,
+        title: _homeText(context, 'health'),
+        loading: false,
+        value: appText(context, '3 medications', '3 أدوية'),
+        subtitle: appText(context, 'Next dose 8:00 PM', 'الجرعة القادمة 8:00 م'),
+        icon: Icons.medical_services_rounded,
+        iconColor: appPalette.green,
+        iconBackground: appPalette.tint(appPalette.green),
+        progress: 2 / 3,
+        progressColor: appPalette.green,
         onTap: () => setState(() => _selectedIndex = 3),
       ),
       _MetricData(
@@ -832,9 +758,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
               label: _homeText(context, 'workouts'),
             ),
             BottomNavigationBarItem(
-              icon: const Icon(Icons.bedtime_outlined),
-              activeIcon: const Icon(Icons.bedtime_rounded),
-              label: _homeText(context, 'sleep'),
+              icon: const Icon(Icons.monitor_heart_outlined),
+              activeIcon: const Icon(Icons.monitor_heart_rounded),
+              label: _homeText(context, 'health'),
             ),
             BottomNavigationBarItem(
               icon: const Icon(Icons.insights_outlined),
