@@ -1,7 +1,21 @@
 import 'package:flutter/material.dart';
 
 import '../../app/app_palette.dart';
+import '../../models/medical_history.dart';
+import '../../models/medication.dart';
+import '../../models/vitals.dart';
+import '../../models/weight_entry.dart';
+import '../../services/app_feedback.dart';
+import '../../services/blood_pressure_repository.dart';
+import '../../services/blood_sugar_repository.dart';
+import '../../services/medical_history_repository.dart';
+import '../../services/medication_repository.dart';
+import '../../services/reminders/reminder_coordinator.dart';
+import '../../services/repositories.dart';
+import '../../services/weight_repository.dart';
 import '../../widgets/app_page_header.dart';
+import '../common/app_dialogs.dart';
+import '../common/app_format.dart';
 
 /// Inner screens of the Health tab, built to match the web app's /medical
 /// page: lab reading, measurement tracking, medical history, medication
@@ -98,17 +112,24 @@ class _Sheet extends StatelessWidget {
 }
 
 class _PrimaryButton extends StatelessWidget {
-  const _PrimaryButton({required this.label, required this.icon});
+  const _PrimaryButton({
+    required this.label,
+    required this.icon,
+    this.onPressed,
+    this.busy = false,
+  });
 
   final String label;
   final IconData icon;
+  final VoidCallback? onPressed;
+  final bool busy;
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
       height: 46,
       child: ElevatedButton.icon(
-        onPressed: () {},
+        onPressed: busy ? null : onPressed,
         icon: Icon(icon, size: 19),
         label: Text(
           label,
@@ -128,17 +149,22 @@ class _PrimaryButton extends StatelessWidget {
 }
 
 class _GhostButton extends StatelessWidget {
-  const _GhostButton({required this.label, required this.icon});
+  const _GhostButton({
+    required this.label,
+    required this.icon,
+    this.onPressed,
+  });
 
   final String label;
   final IconData icon;
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
     return SizedBox(
       height: 44,
       child: OutlinedButton.icon(
-        onPressed: () {},
+        onPressed: onPressed,
         icon: Icon(icon, size: 18),
         label: Text(
           label,
@@ -183,16 +209,21 @@ class _Input extends StatelessWidget {
     this.muted = false,
     this.trailing,
     this.height = 48,
+    this.onTap,
   });
 
   final String value;
   final bool muted;
   final IconData? trailing;
   final double height;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
       height: height,
       padding: const EdgeInsets.symmetric(horizontal: 13),
       decoration: BoxDecoration(
@@ -218,20 +249,83 @@ class _Input extends StatelessWidget {
             Icon(trailing, size: 20, color: appPalette.chevron),
         ],
       ),
+      ),
+    );
+  }
+}
+
+/// An editable field drawn exactly like [_Input], so a form and a read-only
+/// value look the same on the health screens.
+class _TextField extends StatelessWidget {
+  const _TextField({
+    required this.controller,
+    this.hint,
+    this.keyboardType,
+    this.onSubmitted,
+    this.height = 48,
+  });
+
+  final TextEditingController controller;
+  final String? hint;
+  final TextInputType? keyboardType;
+  final ValueChanged<String>? onSubmitted;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: height,
+      padding: const EdgeInsets.symmetric(horizontal: 13),
+      decoration: BoxDecoration(
+        color: appPalette.fieldFill,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: appPalette.border),
+      ),
+      alignment: AlignmentDirectional.centerStart,
+      child: TextField(
+        controller: controller,
+        keyboardType: keyboardType,
+        onSubmitted: onSubmitted,
+        textInputAction: TextInputAction.done,
+        style: TextStyle(
+          color: appPalette.text,
+          fontSize: 13.5,
+          fontWeight: FontWeight.w600,
+        ),
+        decoration: InputDecoration(
+          isCollapsed: true,
+          border: InputBorder.none,
+          hintText: hint,
+          hintStyle: TextStyle(
+            color: appPalette.muted,
+            fontSize: 13.5,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
     );
   }
 }
 
 class _Chip extends StatelessWidget {
-  const _Chip({required this.label, this.selected = false, this.icon});
+  const _Chip({
+    required this.label,
+    this.selected = false,
+    this.icon,
+    this.onTap,
+  });
 
   final String label;
   final bool selected;
   final IconData? icon;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
         decoration: BoxDecoration(
           color: selected ? appPalette.tintBlue : appPalette.surface,
@@ -261,15 +355,21 @@ class _Chip extends StatelessWidget {
             ),
           ],
         ),
-      );
+      ),
+    );
   }
 }
 
 class _Segmented extends StatelessWidget {
-  const _Segmented({required this.options, required this.selected});
+  const _Segmented({
+    required this.options,
+    required this.selected,
+    this.onSelected,
+  });
 
   final List<String> options;
   final int selected;
+  final ValueChanged<int>? onSelected;
 
   @override
   Widget build(BuildContext context) {
@@ -284,7 +384,10 @@ class _Segmented extends StatelessWidget {
         children: <Widget>[
           for (int i = 0; i < options.length; i++)
             Expanded(
-              child: Container(
+              child: GestureDetector(
+                onTap: onSelected == null ? null : () => onSelected!(i),
+                behavior: HitTestBehavior.opaque,
+                child: Container(
                 padding: const EdgeInsets.symmetric(vertical: 9),
                 decoration: BoxDecoration(
                   color: i == selected ? appPalette.surface : null,
@@ -309,6 +412,7 @@ class _Segmented extends StatelessWidget {
                     fontSize: 12.5,
                     fontWeight: FontWeight.w800,
                   ),
+                ),
                 ),
               ),
             ),
@@ -352,6 +456,8 @@ class _Row extends StatelessWidget {
     required this.detail,
     this.badge,
     this.badgeColor,
+    this.onDelete,
+    this.onTap,
   });
 
   final IconData icon;
@@ -360,10 +466,15 @@ class _Row extends StatelessWidget {
   final String detail;
   final String? badge;
   final Color? badgeColor;
+  final VoidCallback? onDelete;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       child: Row(
         children: <Widget>[
@@ -409,7 +520,18 @@ class _Row extends StatelessWidget {
             const SizedBox(width: 8),
             _Badge(label: badge!, color: badgeColor ?? appPalette.green),
           ],
+          if (onDelete != null)
+            IconButton(
+              onPressed: onDelete,
+              visualDensity: VisualDensity.compact,
+              icon: Icon(
+                Icons.delete_outline_rounded,
+                size: 19,
+                color: appPalette.muted,
+              ),
+            ),
         ],
+      ),
       ),
     );
   }
@@ -804,158 +926,572 @@ class _Bullet extends StatelessWidget {
 // 2. Measurements
 // ---------------------------------------------------------------------------
 
-class MeasurementsScreen extends StatelessWidget {
-  const MeasurementsScreen({super.key, this.state = HealthLoadState.ready});
+/// One row in "آخر القياسات", built from a pressure reading, a sugar reading
+/// or a weigh-in.
+class _MeasurementItem {
+  const _MeasurementItem({
+    required this.icon,
+    required this.color,
+    required this.title,
+    required this.detail,
+    required this.at,
+    this.badge,
+    this.badgeColor,
+  });
 
+  final IconData icon;
+  final Color color;
+  final String title;
+  final String detail;
+  final DateTime at;
+  final String? badge;
+  final Color? badgeColor;
+}
+
+class MeasurementsScreen extends StatefulWidget {
+  const MeasurementsScreen({
+    super.key,
+    this.state = HealthLoadState.ready,
+    this.pressureRepository,
+    this.sugarRepository,
+    this.weightRepository,
+  });
+
+  /// Forces a load state instead of reading the stores. The tests use it to
+  /// draw the loading, empty and error cards; the app never passes it.
   final HealthLoadState state;
+  final BloodPressureRepository? pressureRepository;
+  final BloodSugarRepository? sugarRepository;
+  final WeightRepository? weightRepository;
 
   @override
-  Widget build(BuildContext context) {
-    return _page(context, 'متابعة القياسات', 'ضغط، سكر، وزن', <Widget>[
-      Container(
-        padding: const EdgeInsets.all(13),
-        decoration: BoxDecoration(
-          color: appPalette.tintBlue,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: appPalette.border),
+  State<MeasurementsScreen> createState() => _MeasurementsScreenState();
+}
+
+class _MeasurementsScreenState extends State<MeasurementsScreen> {
+  late final BloodPressureRepository _pressure =
+      widget.pressureRepository ?? createBloodPressureRepository();
+  late final BloodSugarRepository _sugar =
+      widget.sugarRepository ?? createBloodSugarRepository();
+  late final WeightRepository _weight =
+      widget.weightRepository ?? createWeightRepository();
+
+  late HealthLoadState _listState = widget.state;
+  List<BloodPressureReading> _pressures = <BloodPressureReading>[];
+  List<BloodSugarReading> _sugars = <BloodSugarReading>[];
+  List<WeightEntry> _weights = <WeightEntry>[];
+
+  int _type = 0;
+  DateTime _measuredAt = DateTime.now();
+  BloodSugarContext _context = BloodSugarContext.fasting;
+  final TextEditingController _systolic = TextEditingController();
+  final TextEditingController _diastolic = TextEditingController();
+  final TextEditingController _pulse = TextEditingController();
+  final TextEditingController _sugarValue = TextEditingController();
+  final TextEditingController _weightValue = TextEditingController();
+  bool _saving = false;
+  String? _formError;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.state == HealthLoadState.ready) _load();
+  }
+
+  @override
+  void didUpdateWidget(covariant MeasurementsScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.state == oldWidget.state) return;
+    if (widget.state == HealthLoadState.ready) {
+      _load();
+    } else {
+      setState(() => _listState = widget.state);
+    }
+  }
+
+  @override
+  void dispose() {
+    _systolic.dispose();
+    _diastolic.dispose();
+    _pulse.dispose();
+    _sugarValue.dispose();
+    _weightValue.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    setState(() => _listState = HealthLoadState.loading);
+    try {
+      final List<BloodPressureReading> pressures = await _pressure
+          .getReadings();
+      final List<BloodSugarReading> sugars = await _sugar.getReadings();
+      final List<WeightEntry> weights = await _weight.getEntries();
+      if (!mounted) return;
+      setState(() {
+        _pressures = pressures;
+        _sugars = sugars;
+        _weights = weights;
+        _listState = pressures.isEmpty && sugars.isEmpty && weights.isEmpty
+            ? HealthLoadState.empty
+            : HealthLoadState.ready;
+      });
+    } catch (error) {
+      AppLog.warn('lib/screens/health/health_screens.dart', error);
+      if (!mounted) return;
+      setState(() => _listState = HealthLoadState.error);
+    }
+  }
+
+  Future<void> _pickDate() async {
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: _measuredAt,
+      firstDate: DateTime(2000),
+      lastDate: DateTime.now(),
+    );
+    if (picked == null) return;
+    setState(() {
+      _measuredAt = DateTime(
+        picked.year,
+        picked.month,
+        picked.day,
+        _measuredAt.hour,
+        _measuredAt.minute,
+      );
+    });
+  }
+
+  Future<void> _save() async {
+    if (_saving) return;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _saving = true;
+      _formError = null;
+    });
+    try {
+      if (_type == 0) {
+        final int? systolic = int.tryParse(
+          appLatinDigits(_systolic.text).trim(),
+        );
+        final int? diastolic = int.tryParse(
+          appLatinDigits(_diastolic.text).trim(),
+        );
+        if (systolic == null || diastolic == null) {
+          setState(() => _formError = 'اكتب الانقباضي والانبساطي بالأرقام.');
+          return;
+        }
+        final int? pulse = int.tryParse(appLatinDigits(_pulse.text).trim());
+        await _pressure.addReading(
+          systolic: systolic,
+          diastolic: diastolic,
+          measuredAt: _measuredAt,
+          pulse: pulse,
+          note: null,
+        );
+        _systolic.clear();
+        _diastolic.clear();
+        _pulse.clear();
+      } else if (_type == 1) {
+        final double? value = double.tryParse(
+          appLatinDigits(_sugarValue.text).trim(),
+        );
+        if (value == null) {
+          setState(() => _formError = 'اكتب قيمة السكر بالأرقام.');
+          return;
+        }
+        await _sugar.addReading(
+          value: value,
+          context: _context,
+          measuredAt: _measuredAt,
+        );
+        _sugarValue.clear();
+      } else {
+        final double? value = double.tryParse(
+          appLatinDigits(_weightValue.text).trim(),
+        );
+        if (value == null) {
+          setState(() => _formError = 'اكتب الوزن بالكيلوجرام.');
+          return;
+        }
+        await _weight.addEntry(weightKg: value, recordedAt: _measuredAt);
+        _weightValue.clear();
+      }
+      await _load();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('تم حفظ القياس.'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+    } catch (error) {
+      AppLog.warn('lib/screens/health/health_screens.dart', error);
+      if (!mounted) return;
+      setState(() => _formError = 'تعذّر حفظ القياس. تحقّق من القيم.');
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  /// "اليوم · 8:00 ص" / "أمس · 9:10 م" / "10 ديسمبر · 8:30 ص".
+  String _when(DateTime at) {
+    final DateTime now = DateTime.now();
+    final DateTime day = DateTime(at.year, at.month, at.day);
+    final DateTime today = DateTime(now.year, now.month, now.day);
+    final String clock = appTimeText(context, at);
+    if (day == today) return 'اليوم · $clock';
+    if (day == today.subtract(const Duration(days: 1))) return 'أمس · $clock';
+    return '${appFormatDate(context, at)} · $clock';
+  }
+
+  /// A plain label, not a diagnosis: 120/80 reads as normal, and only a
+  /// reading that is clearly above the usual range is called high.
+  static (String, Color) _pressureBadge(BloodPressureReading reading) {
+    if (reading.systolic >= 140 || reading.diastolic >= 90) {
+      return ('مرتفع', appPalette.red);
+    }
+    if (reading.systolic >= 130 || reading.diastolic >= 85) {
+      return ('مرتفع قليلاً', appPalette.warning);
+    }
+    if (reading.systolic < 90 || reading.diastolic < 60) {
+      return ('منخفض', appPalette.warning);
+    }
+    return ('طبيعي', appPalette.green);
+  }
+
+  static (String, Color) _sugarBadge(BloodSugarReading reading) {
+    final bool fasting = reading.context == BloodSugarContext.fasting;
+    final double high = fasting ? 126 : 200;
+    final double watch = fasting ? 100 : 140;
+    if (reading.value >= high) return ('مرتفع', appPalette.red);
+    if (reading.value >= watch) return ('يحتاج متابعة', appPalette.warning);
+    if (reading.value < 70) return ('منخفض', appPalette.warning);
+    return ('طبيعي', appPalette.green);
+  }
+
+  List<_MeasurementItem> _items() {
+    final List<_MeasurementItem> items = <_MeasurementItem>[];
+    for (final BloodPressureReading reading in _pressures) {
+      final (String, Color) badge = _pressureBadge(reading);
+      items.add(
+        _MeasurementItem(
+          icon: Icons.favorite_rounded,
+          color: appPalette.waterBlue,
+          title: 'ضغط الدم · ${reading.valueText}',
+          detail: _when(reading.measuredAt),
+          at: reading.measuredAt,
+          badge: badge.$1,
+          badgeColor: badge.$2,
         ),
-        child: Row(
+      );
+    }
+    for (final BloodSugarReading reading in _sugars) {
+      final (String, Color) badge = _sugarBadge(reading);
+      items.add(
+        _MeasurementItem(
+          icon: Icons.water_drop_rounded,
+          color: appPalette.green,
+          title: 'سكر ${reading.context.arabic} · ${reading.valueText}',
+          detail: _when(reading.measuredAt),
+          at: reading.measuredAt,
+          badge: badge.$1,
+          badgeColor: badge.$2,
+        ),
+      );
+    }
+    for (final WeightEntry entry in _weights) {
+      items.add(
+        _MeasurementItem(
+          icon: Icons.monitor_weight_rounded,
+          color: appPalette.purple,
+          title: 'الوزن · ${appNumber(entry.weightKg, decimals: 1)} كجم',
+          detail: _when(entry.recordedAt),
+          at: entry.recordedAt,
+        ),
+      );
+    }
+    items.sort((_MeasurementItem a, _MeasurementItem b) => b.at.compareTo(a.at));
+    return items.take(8).toList(growable: false);
+  }
+
+  bool _hasPressureToday() {
+    final DateTime now = DateTime.now();
+    return _pressures.any(
+      (BloodPressureReading reading) =>
+          reading.measuredAt.year == now.year &&
+          reading.measuredAt.month == now.month &&
+          reading.measuredAt.day == now.day,
+    );
+  }
+
+  bool _hasSugarToday() {
+    final DateTime now = DateTime.now();
+    return _sugars.any(
+      (BloodSugarReading reading) =>
+          reading.measuredAt.year == now.year &&
+          reading.measuredAt.month == now.month &&
+          reading.measuredAt.day == now.day,
+    );
+  }
+
+  void _showTrend() {
+    final List<BloodPressureReading> pressures = _pressures
+        .take(7)
+        .toList(growable: false);
+    final List<BloodSugarReading> sugars = _sugars
+        .take(7)
+        .toList(growable: false);
+    final String pressureLine = pressures.isEmpty
+        ? 'لا توجد قراءات ضغط بعد.'
+        : 'متوسط الضغط آخر ${pressures.length} قراءة: '
+              '${(pressures.map((BloodPressureReading r) => r.systolic).reduce((int a, int b) => a + b) / pressures.length).round()}'
+              '/'
+              '${(pressures.map((BloodPressureReading r) => r.diastolic).reduce((int a, int b) => a + b) / pressures.length).round()}';
+    final String sugarLine = sugars.isEmpty
+        ? 'لا توجد قراءات سكر بعد.'
+        : 'متوسط السكر آخر ${sugars.length} قراءة: '
+              '${(sugars.map((BloodSugarReading r) => r.value).reduce((double a, double b) => a + b) / sugars.length).toStringAsFixed(0)} '
+              'ملغ/دسل';
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: appPalette.background,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (BuildContext sheetContext) => Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(18, 18, 18, 28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Icon(
-              Icons.notifications_active_rounded,
-              size: 20,
-              color: appPalette.accent,
-            ),
-            const SizedBox(width: 9),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    'تسجيل اليوم ناقص',
-                    style: TextStyle(
-                      color: appPalette.accent,
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    'لم تسجّل قياس السكر اليوم',
-                    style: TextStyle(
-                      color: appPalette.accent,
-                      fontSize: 11,
-                    ),
-                  ),
-                ],
+            Text(
+              'اتجاه القياسات',
+              style: TextStyle(
+                color: appPalette.text,
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
               ),
             ),
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-              decoration: BoxDecoration(
-                color: appPalette.surface,
-                borderRadius: BorderRadius.circular(12),
+            const SizedBox(height: 12),
+            Text(
+              pressureLine,
+              style: TextStyle(
+                color: appPalette.text,
+                fontSize: 13,
+                height: 1.5,
               ),
-              child: Text(
-                'ذكّرني يوميًا',
-                style: TextStyle(
-                  color: appPalette.accent,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              sugarLine,
+              style: TextStyle(
+                color: appPalette.text,
+                fontSize: 13,
+                height: 1.5,
               ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'هذا ليس تشخيصًا، والطبيب هو من يقرر.',
+              style: TextStyle(color: appPalette.muted, fontSize: 11.5),
             ),
           ],
         ),
       ),
-      const SizedBox(height: 12),
-      _Card(
-        children: <Widget>[
-          const _Label('النوع'),
-          const _Segmented(
-            options: <String>['ضغط', 'سكر', 'وزن'],
-            selected: 0,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bool missingPressure = !_hasPressureToday();
+    final bool missingSugar = !_hasSugarToday();
+    return _page(context, 'متابعة القياسات', 'ضغط، سكر، وزن', <Widget>[
+      if (missingPressure || missingSugar) ...<Widget>[
+        Container(
+          padding: const EdgeInsets.all(13),
+          decoration: BoxDecoration(
+            color: appPalette.tintBlue,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: appPalette.border),
           ),
-          const SizedBox(height: 12),
-          const _Label('التاريخ'),
-          const _Input(
-            value: 'اليوم · 12 ديسمبر 2026',
-            trailing: Icons.calendar_month_rounded,
-          ),
-          const SizedBox(height: 12),
-          Row(
+          child: Row(
             children: <Widget>[
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const <Widget>[
-                    _Label('الانقباضي'),
-                    _Input(value: '120', trailing: null),
-                  ],
-                ),
+              Icon(
+                Icons.notifications_active_rounded,
+                size: 20,
+                color: appPalette.accent,
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 9),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const <Widget>[
-                    _Label('الانبساطي'),
-                    _Input(value: '80', trailing: null),
+                  children: <Widget>[
+                    Text(
+                      'تسجيل اليوم ناقص',
+                      style: TextStyle(
+                        color: appPalette.accent,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      missingSugar
+                          ? 'لم تسجّل قياس السكر اليوم'
+                          : 'لم تسجّل قياس الضغط اليوم',
+                      style: TextStyle(
+                        color: appPalette.accent,
+                        fontSize: 11,
+                      ),
+                    ),
                   ],
                 ),
               ),
             ],
           ),
+        ),
+        const SizedBox(height: 12),
+      ],
+      _Card(
+        children: <Widget>[
+          const _Label('النوع'),
+          _Segmented(
+            options: const <String>['ضغط', 'سكر', 'وزن'],
+            selected: _type,
+            onSelected: (int index) => setState(() {
+              _type = index;
+              _formError = null;
+            }),
+          ),
+          const SizedBox(height: 12),
+          const _Label('التاريخ'),
+          _Input(
+            value: appFormatDate(context, _measuredAt),
+            trailing: Icons.calendar_month_rounded,
+            onTap: _pickDate,
+          ),
+          const SizedBox(height: 12),
+          if (_type == 0) ...<Widget>[
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      const _Label('الانقباضي'),
+                      _TextField(
+                        controller: _systolic,
+                        hint: '120',
+                        keyboardType: TextInputType.number,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      const _Label('الانبساطي'),
+                      _TextField(
+                        controller: _diastolic,
+                        hint: '80',
+                        keyboardType: TextInputType.number,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            const _Label('النبض (اختياري)'),
+            _TextField(
+              controller: _pulse,
+              hint: '72',
+              keyboardType: TextInputType.number,
+            ),
+          ] else if (_type == 1) ...<Widget>[
+            _Label('القيمة (ملغ/دسل)'),
+            _TextField(
+              controller: _sugarValue,
+              hint: '96',
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+            ),
+            const SizedBox(height: 12),
+            const _Label('الوقت'),
+            Wrap(
+              spacing: 7,
+              runSpacing: 7,
+              children: <Widget>[
+                for (final BloodSugarContext option in BloodSugarContext.values)
+                  _Chip(
+                    label: option.arabic,
+                    selected: _context == option,
+                    onTap: () => setState(() => _context = option),
+                  ),
+              ],
+            ),
+          ] else ...<Widget>[
+            const _Label('الوزن (كجم)'),
+            _TextField(
+              controller: _weightValue,
+              hint: '78.4',
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+            ),
+          ],
+          if (_formError != null) ...<Widget>[
+            const SizedBox(height: 10),
+            Text(
+              _formError!,
+              style: TextStyle(color: appPalette.red, fontSize: 11.5),
+            ),
+          ],
           const SizedBox(height: 13),
-          const _PrimaryButton(label: 'حفظ القياس', icon: Icons.check_rounded),
+          _PrimaryButton(
+            label: 'حفظ القياس',
+            icon: Icons.check_rounded,
+            busy: _saving,
+            onPressed: _save,
+          ),
         ],
       ),
       const SizedBox(height: 10),
-      const _GhostButton(
+      _GhostButton(
         label: 'اقرأ الاتجاه',
         icon: Icons.auto_awesome_rounded,
+        onPressed: _showTrend,
       ),
       const SizedBox(height: 18),
       const _SectionTitle('آخر القياسات'),
       const SizedBox(height: 10),
-      if (state != HealthLoadState.ready)
-        HealthStateCard(state: state, onRetry: () {}, message: state == HealthLoadState.empty
-            ? 'لا توجد قياسات مسجلة بعد.'
-            : null)
+      if (_listState != HealthLoadState.ready)
+        HealthStateCard(
+          state: _listState,
+          onRetry: _load,
+          message: _listState == HealthLoadState.empty
+              ? 'لا توجد قياسات مسجلة بعد.'
+              : null,
+        )
       else
-      _Sheet(
-        children: <Widget>[
-          _Row(
-            icon: Icons.favorite_rounded,
-            color: appPalette.waterBlue,
-            title: 'ضغط الدم · 120/80',
-            detail: 'اليوم · 8:00 ص',
-            badge: 'طبيعي',
-          ),
-          _Row(
-            icon: Icons.water_drop_rounded,
-            color: appPalette.green,
-            title: 'سكر صائم · 96',
-            detail: 'اليوم · 7:30 ص',
-            badge: 'طبيعي',
-          ),
-          _Row(
-            icon: Icons.favorite_rounded,
-            color: appPalette.waterBlue,
-            title: 'ضغط الدم · 132/85',
-            detail: 'أمس · 9:10 م',
-            badge: 'مرحلة أولى',
-            badgeColor: appPalette.warning,
-          ),
-          _Row(
-            icon: Icons.monitor_weight_rounded,
-            color: appPalette.purple,
-            title: 'الوزن · 78.4 كجم',
-            detail: '10 ديسمبر · 8:30 ص',
-          ),
-        ],
-      ),
+        _Sheet(
+          children: <Widget>[
+            for (final _MeasurementItem item in _items())
+              _Row(
+                icon: item.icon,
+                color: item.color,
+                title: item.title,
+                detail: item.detail,
+                badge: item.badge,
+                badgeColor: item.badgeColor,
+              ),
+          ],
+        ),
       const SizedBox(height: 14),
       const _Note(text: 'هذا ليس تشخيصًا، والطبيب هو من يقرر.'),
     ]);
@@ -966,73 +1502,234 @@ class MeasurementsScreen extends StatelessWidget {
 // 3. Medical history
 // ---------------------------------------------------------------------------
 
-class MedicalHistoryScreen extends StatelessWidget {
-  const MedicalHistoryScreen({super.key, this.state = HealthLoadState.ready});
+class MedicalHistoryScreen extends StatefulWidget {
+  const MedicalHistoryScreen({
+    super.key,
+    this.state = HealthLoadState.ready,
+    this.repository,
+  });
 
+  /// Forces a load state instead of reading the store; used by the tests.
   final HealthLoadState state;
+  final MedicalHistoryRepository? repository;
+
+  @override
+  State<MedicalHistoryScreen> createState() => _MedicalHistoryScreenState();
+}
+
+class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
+  late final MedicalHistoryRepository _repository =
+      widget.repository ?? createMedicalHistoryRepository();
+
+  late HealthLoadState _listState = widget.state;
+  MedicalHistory _history = MedicalHistory.empty;
+  bool _saving = false;
+
+  /// The suggestions each group offers above its free field.
+  static const Map<MedicalHistoryGroup, List<String>> _suggestions =
+      <MedicalHistoryGroup, List<String>>{
+        MedicalHistoryGroup.allergies: <String>[
+          'البنسلين',
+          'الفول السوداني',
+          'الأسبرين',
+          'حبوب اللقاح',
+          'المكسرات',
+        ],
+        MedicalHistoryGroup.conditions: <String>[
+          'ارتفاع ضغط الدم',
+          'السكري',
+          'الربو',
+          'الأنيميا',
+          'الغدة الدرقية',
+        ],
+        MedicalHistoryGroup.surgeries: <String>[
+          'استئصال الزائدة',
+          'عملية الغضروف',
+          'عملية العيون',
+          'عملية الفتق',
+        ],
+        MedicalHistoryGroup.family: <String>[
+          'السكري',
+          'ضغط الدم',
+          'أمراض القلب',
+          'السرطان',
+          'الفشل الكلوي',
+        ],
+      };
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.state == HealthLoadState.ready) _load();
+  }
+
+  @override
+  void didUpdateWidget(covariant MedicalHistoryScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.state == oldWidget.state) return;
+    if (widget.state == HealthLoadState.ready) {
+      _load();
+    } else {
+      setState(() => _listState = widget.state);
+    }
+  }
+
+  Future<void> _load() async {
+    setState(() => _listState = HealthLoadState.loading);
+    try {
+      final MedicalHistory history = await _repository.getHistory();
+      if (!mounted) return;
+      setState(() {
+        _history = history;
+        _listState = history.isEmpty
+            ? HealthLoadState.empty
+            : HealthLoadState.ready;
+      });
+    } catch (error) {
+      AppLog.warn('lib/screens/health/health_screens.dart', error);
+      if (!mounted) return;
+      setState(() => _listState = HealthLoadState.error);
+    }
+  }
+
+  Future<void> _change(MedicalHistory next) async {
+    if (_saving) return;
+    setState(() {
+      _saving = true;
+      _history = next;
+    });
+    try {
+      await _repository.save(next);
+      if (!mounted) return;
+      setState(() {
+        _listState = next.isEmpty
+            ? HealthLoadState.empty
+            : HealthLoadState.ready;
+      });
+    } catch (error) {
+      AppLog.warn('lib/screens/health/health_screens.dart', error);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('تعذّر حفظ التغيير.'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      await _load();
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    return _page(context, 'التاريخ المرضي', 'حساسية، أمراض مزمنة، عمليات، تاريخ عائلي', <Widget>[
-      if (state != HealthLoadState.ready)
-        HealthStateCard(state: state, onRetry: () {}, message: state == HealthLoadState.empty
-            ? 'لم تُضف عناصر بعد.'
-            : null)
-      else
-      _HistoryCard(
-        icon: Icons.warning_amber_rounded,
-        color: appPalette.red,
-        title: 'الحساسية',
-        hint: 'أضف حساسية',
-        items: <String>['البنسلين', 'الفول السوداني'],
-      ),
-      const SizedBox(height: 10),
-      _HistoryCard(
-        icon: Icons.monitor_heart_rounded,
-        color: appPalette.waterBlue,
-        title: 'أمراض مزمنة',
-        hint: 'أضف مرضًا مزمنًا',
-        items: <String>['ارتفاع ضغط الدم'],
-      ),
-      const SizedBox(height: 10),
-      _HistoryCard(
-        icon: Icons.local_hospital_rounded,
-        color: appPalette.purple,
-        title: 'عمليات سابقة',
-        hint: 'أضف عملية',
-        items: <String>['استئصال الزائدة 2019'],
-      ),
-      const SizedBox(height: 10),
-      _HistoryCard(
-        icon: Icons.groups_rounded,
-        color: appPalette.green,
-        title: 'تاريخ عائلي',
-        hint: 'أضف حالة عائلية',
-        items: <String>['سكري من الدرجة الثانية'],
-      ),
-      const SizedBox(height: 14),
-      const _Note(text: 'هذا ليس تشخيصًا، والطبيب هو من يقرر.'),
-    ]);
+    return _page(
+      context,
+      'التاريخ المرضي',
+      'حساسية، أمراض مزمنة، عمليات، تاريخ عائلي',
+      <Widget>[
+        if (_listState == HealthLoadState.loading ||
+            _listState == HealthLoadState.error)
+          HealthStateCard(state: _listState, onRetry: _load)
+        else ...<Widget>[
+          if (_listState == HealthLoadState.empty) ...<Widget>[
+            HealthStateCard(
+              state: HealthLoadState.empty,
+              message: 'لم تُضف عناصر بعد.',
+            ),
+            const SizedBox(height: 10),
+          ],
+          for (final MedicalHistoryGroup group in MedicalHistoryGroup.values)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: _HistoryCard(
+                group: group,
+                items: _history.of(group),
+                suggestions: _suggestions[group] ?? const <String>[],
+                onAdd: (String text) =>
+                    _change(_history.withAdded(group, text)),
+                onRemove: (String text) =>
+                    _change(_history.withRemoved(group, text)),
+              ),
+            ),
+        ],
+        const SizedBox(height: 4),
+        const _Note(text: 'هذا ليس تشخيصًا، والطبيب هو من يقرر.'),
+      ],
+    );
   }
 }
 
-class _HistoryCard extends StatelessWidget {
+class _HistoryCard extends StatefulWidget {
   const _HistoryCard({
-    required this.icon,
-    required this.color,
-    required this.title,
-    required this.hint,
+    required this.group,
     required this.items,
+    required this.suggestions,
+    required this.onAdd,
+    required this.onRemove,
   });
 
-  final IconData icon;
-  final Color color;
-  final String title;
-  final String hint;
+  final MedicalHistoryGroup group;
   final List<String> items;
+  final List<String> suggestions;
+  final ValueChanged<String> onAdd;
+  final ValueChanged<String> onRemove;
+
+  @override
+  State<_HistoryCard> createState() => _HistoryCardState();
+}
+
+class _HistoryCardState extends State<_HistoryCard> {
+  final TextEditingController _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  static const Map<MedicalHistoryGroup, (IconData, String, String)> _look =
+      <MedicalHistoryGroup, (IconData, String, String)>{
+        MedicalHistoryGroup.allergies: (
+          Icons.warning_amber_rounded,
+          'الحساسية',
+          'أضف حساسية',
+        ),
+        MedicalHistoryGroup.conditions: (
+          Icons.monitor_heart_rounded,
+          'أمراض مزمنة',
+          'أضف مرضًا مزمنًا',
+        ),
+        MedicalHistoryGroup.surgeries: (
+          Icons.local_hospital_rounded,
+          'عمليات سابقة',
+          'أضف عملية',
+        ),
+        MedicalHistoryGroup.family: (
+          Icons.groups_rounded,
+          'تاريخ عائلي',
+          'أضف حالة عائلية',
+        ),
+      };
+
+  void _add(String text) {
+    if (text.trim().isEmpty) return;
+    widget.onAdd(text);
+    _controller.clear();
+    FocusScope.of(context).unfocus();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final (IconData icon, String title, String hint) = _look[widget.group]!;
+    final Color color = switch (widget.group) {
+      MedicalHistoryGroup.allergies => appPalette.red,
+      MedicalHistoryGroup.conditions => appPalette.waterBlue,
+      MedicalHistoryGroup.surgeries => appPalette.purple,
+      MedicalHistoryGroup.family => appPalette.green,
+    };
     return _Card(
       children: <Widget>[
         Row(
@@ -1061,13 +1758,20 @@ class _HistoryCard extends StatelessWidget {
         const SizedBox(height: 11),
         Row(
           children: <Widget>[
-            Expanded(child: _Input(value: hint, muted: true, height: 42)),
+            Expanded(
+              child: _TextField(
+                controller: _controller,
+                hint: hint,
+                height: 42,
+                onSubmitted: _add,
+              ),
+            ),
             const SizedBox(width: 8),
             SizedBox(
               height: 42,
               width: 78,
               child: ElevatedButton(
-                onPressed: () {},
+                onPressed: () => _add(_controller.text),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: appPalette.primary,
                   foregroundColor: appPalette.onPrimary,
@@ -1085,39 +1789,59 @@ class _HistoryCard extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 10),
-        Wrap(
-          spacing: 7,
-          runSpacing: 7,
-          children: <Widget>[
-            for (final String item in items)
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 7,
-                ),
-                decoration: BoxDecoration(
-                  color: appPalette.tint(color),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Text(
-                      item,
-                      style: TextStyle(
-                        color: color,
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                      ),
+        if (widget.suggestions.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 9),
+          Wrap(
+            spacing: 7,
+            runSpacing: 7,
+            children: <Widget>[
+              for (final String suggestion in widget.suggestions)
+                if (!widget.items.contains(suggestion))
+                  _Chip(
+                    label: suggestion,
+                    onTap: () => _add(suggestion),
+                  ),
+            ],
+          ),
+        ],
+        if (widget.items.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 7,
+            runSpacing: 7,
+            children: <Widget>[
+              for (final String item in widget.items)
+                GestureDetector(
+                  onTap: () => widget.onRemove(item),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 7,
                     ),
-                    const SizedBox(width: 5),
-                    Icon(Icons.close_rounded, size: 13, color: color),
-                  ],
+                    decoration: BoxDecoration(
+                      color: appPalette.tint(color),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Text(
+                          item,
+                          style: TextStyle(
+                            color: color,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(width: 5),
+                        Icon(Icons.close_rounded, size: 13, color: color),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-          ],
-        ),
+            ],
+          ),
+        ],
       ],
     );
   }
@@ -1127,75 +1851,321 @@ class _HistoryCard extends StatelessWidget {
 // 4. Medication reminders
 // ---------------------------------------------------------------------------
 
-class MedicationRemindersScreen extends StatelessWidget {
+class MedicationRemindersScreen extends StatefulWidget {
   const MedicationRemindersScreen({
     super.key,
     this.state = HealthLoadState.ready,
+    this.repository,
   });
 
+  /// Forces a load state instead of reading the store; used by the tests.
   final HealthLoadState state;
+  final MedicationRepository? repository;
+
+  @override
+  State<MedicationRemindersScreen> createState() =>
+      _MedicationRemindersScreenState();
+}
+
+class _MedicationRemindersScreenState
+    extends State<MedicationRemindersScreen> {
+  late final MedicationRepository _repository =
+      widget.repository ?? createMedicationRepository();
+
+  late HealthLoadState _listState = widget.state;
+  List<Medication> _medications = <Medication>[];
+  final List<String> _times = <String>[];
+
+  final TextEditingController _name = TextEditingController();
+  final TextEditingController _dose = TextEditingController();
+  final TextEditingController _note = TextEditingController();
+  bool _saving = false;
+  String? _formError;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.state == HealthLoadState.ready) _load();
+  }
+
+  @override
+  void didUpdateWidget(covariant MedicationRemindersScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.state == oldWidget.state) return;
+    if (widget.state == HealthLoadState.ready) {
+      _load();
+    } else {
+      setState(() => _listState = widget.state);
+    }
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _dose.dispose();
+    _note.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    setState(() => _listState = HealthLoadState.loading);
+    try {
+      final List<Medication> medications = await _repository.getMedications();
+      if (!mounted) return;
+      setState(() {
+        _medications = medications;
+        _listState = medications.isEmpty
+            ? HealthLoadState.empty
+            : HealthLoadState.ready;
+      });
+    } catch (error) {
+      AppLog.warn('lib/screens/health/health_screens.dart', error);
+      if (!mounted) return;
+      setState(() => _listState = HealthLoadState.error);
+    }
+  }
+
+  String _clock(String time) {
+    final List<String> parts = time.split(':');
+    if (parts.length != 2) return time;
+    final int hour = int.tryParse(parts[0]) ?? 0;
+    final int minute = int.tryParse(parts[1]) ?? 0;
+    return appClockText(context, TimeOfDay(hour: hour, minute: minute));
+  }
+
+  static String _two(int value) => value.toString().padLeft(2, '0');
+
+  Future<void> _addTime() async {
+    final TimeOfDay? picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.now(),
+    );
+    if (picked == null) return;
+    final String time = '${_two(picked.hour)}:${_two(picked.minute)}';
+    if (_times.contains(time)) return;
+    setState(() {
+      _times.add(time);
+      _times.sort();
+    });
+  }
+
+  Future<void> _add() async {
+    if (_saving) return;
+    FocusScope.of(context).unfocus();
+    final String name = _name.text.trim();
+    final String dose = _dose.text.trim();
+    if (name.isEmpty || dose.isEmpty || _times.isEmpty) {
+      setState(
+        () => _formError = 'اكتب اسم الدواء وجرعته وموعدًا واحدًا على الأقل.',
+      );
+      return;
+    }
+    setState(() {
+      _saving = true;
+      _formError = null;
+    });
+    try {
+      await _repository.addMedication(
+        name: name,
+        dose: dose,
+        times: List<String>.of(_times),
+        note: _note.text,
+      );
+      _name.clear();
+      _dose.clear();
+      _note.clear();
+      if (mounted) setState(() => _times.clear());
+      await _load();
+      await _syncReminders();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('تمت إضافة الدواء.'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+    } catch (error) {
+      AppLog.warn('lib/screens/health/health_screens.dart', error);
+      if (!mounted) return;
+      setState(() => _formError = 'تعذّر حفظ الدواء. تحقّق من البيانات.');
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  /// Keeps the phone's reminders in step with the medications on the device.
+  Future<void> _syncReminders() async {
+    try {
+      await ReminderCoordinator.sync(medicationRepository: _repository);
+    } catch (error) {
+      // A device that cannot schedule notifications is not a failed save.
+      AppLog.warn('lib/screens/health/health_screens.dart', error);
+    }
+  }
+
+  Future<void> _logDose(Medication medication) async {
+    final DateTime now = DateTime.now();
+    final int taken = medication.takenToday(now);
+    final String time = taken < medication.times.length
+        ? medication.times[taken]
+        : '${_two(now.hour)}:${_two(now.minute)}';
+    try {
+      await _repository.logDose(
+        medicationId: medication.id,
+        date: now,
+        time: time,
+      );
+      await _load();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text('تم تسجيل جرعة ${_clock(time)}.'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+    } catch (error) {
+      AppLog.warn('lib/screens/health/health_screens.dart', error);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('تعذّر تسجيل الجرعة.'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+    }
+  }
+
+  Future<void> _delete(Medication medication) async {
+    final bool confirmed = await appConfirmDestructive(
+      context,
+      title: 'حذف الدواء',
+      message: 'سيُحذف ${medication.name} ومواعيده من التذكير.',
+      confirmLabel: 'حذف',
+    );
+    if (!confirmed) return;
+    try {
+      await _repository.deleteMedication(medication.id);
+      await _load();
+      await _syncReminders();
+    } catch (error) {
+      AppLog.warn('lib/screens/health/health_screens.dart', error);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('تعذّر حذف الدواء.'),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+    }
+  }
+
+  /// "دواء واحد" / "دواءان" / "3 أدوية" / "11 دواءً".
+  static String _countLabel(int count) {
+    if (count == 1) return 'دواء واحد';
+    if (count == 2) return 'دواءان';
+    if (count <= 10) return '$count أدوية';
+    return '$count دواءً';
+  }
+
+  String _detail(Medication medication) {
+    final String base = medication.detailText(_clock);
+    final int taken = medication.takenToday(DateTime.now());
+    if (taken == 0) return base;
+    return '$base · تم اليوم $taken من ${medication.times.length}';
+  }
 
   @override
   Widget build(BuildContext context) {
-    return _page(context, 'تذكير الأدوية', '3 أدوية · تذكير لكل جرعة', <Widget>[
-      _Card(
-        children: <Widget>[
-          const _Label('الدواء'),
-          const _Input(value: 'فيتامين د 1000'),
-          const SizedBox(height: 11),
-          const _Label('الجرعة'),
-          const _Input(value: 'حبة واحدة'),
-          const SizedBox(height: 11),
-          const _Label('المواعيد'),
-          Wrap(
-            spacing: 7,
-            runSpacing: 7,
-            children: const <Widget>[
-              _Chip(label: '8:00 ص', selected: true, icon: Icons.close_rounded),
-              _Chip(label: '8:00 م', selected: true, icon: Icons.close_rounded),
-              _Chip(label: 'إضافة موعد', icon: Icons.add_rounded),
+    return _page(
+      context,
+      'تذكير الأدوية',
+      '${_countLabel(_medications.length)} · تذكير لكل جرعة',
+      <Widget>[
+        _Card(
+          children: <Widget>[
+            const _Label('الدواء'),
+            _TextField(controller: _name, hint: 'مثال: فيتامين د 1000'),
+            const SizedBox(height: 11),
+            const _Label('الجرعة'),
+            _TextField(controller: _dose, hint: 'حبة واحدة'),
+            const SizedBox(height: 11),
+            const _Label('المواعيد'),
+            Wrap(
+              spacing: 7,
+              runSpacing: 7,
+              children: <Widget>[
+                for (final String time in _times)
+                  _Chip(
+                    label: _clock(time),
+                    selected: true,
+                    icon: Icons.close_rounded,
+                    onTap: () => setState(() => _times.remove(time)),
+                  ),
+                _Chip(
+                  label: 'إضافة موعد',
+                  icon: Icons.add_rounded,
+                  onTap: _addTime,
+                ),
+              ],
+            ),
+            const SizedBox(height: 11),
+            const _Label('ملاحظة'),
+            _TextField(controller: _note, hint: 'بعد الأكل'),
+            if (_formError != null) ...<Widget>[
+              const SizedBox(height: 10),
+              Text(
+                _formError!,
+                style: TextStyle(color: appPalette.red, fontSize: 11.5),
+              ),
+            ],
+            const SizedBox(height: 13),
+            _PrimaryButton(
+              label: 'إضافة دواء',
+              icon: Icons.add_rounded,
+              busy: _saving,
+              onPressed: _add,
+            ),
+          ],
+        ),
+        const SizedBox(height: 18),
+        const _SectionTitle('أدويتك'),
+        const SizedBox(height: 10),
+        if (_listState != HealthLoadState.ready)
+          HealthStateCard(
+            state: _listState,
+            onRetry: _load,
+            message: _listState == HealthLoadState.empty
+                ? 'لم تُضف أدوية بعد.'
+                : null,
+          )
+        else
+          _Sheet(
+            children: <Widget>[
+              for (final Medication medication in _medications)
+                _Row(
+                  icon: Icons.medication_rounded,
+                  color: medication.hasDoseToday
+                      ? appPalette.green
+                      : appPalette.accent,
+                  title: medication.name,
+                  detail: _detail(medication),
+                  onTap: () => _logDose(medication),
+                  onDelete: () => _delete(medication),
+                ),
             ],
           ),
-          const SizedBox(height: 11),
-          const _Label('ملاحظة'),
-          const _Input(value: 'بعد الأكل', muted: true),
-          const SizedBox(height: 13),
-          const _PrimaryButton(label: 'إضافة دواء', icon: Icons.add_rounded),
-        ],
-      ),
-      const SizedBox(height: 18),
-      const _SectionTitle('أدويتك'),
-      const SizedBox(height: 10),
-      if (state != HealthLoadState.ready)
-        HealthStateCard(state: state, onRetry: () {}, message: state == HealthLoadState.empty
-            ? 'لم تُضف أدوية بعد.'
-            : null)
-      else
-      _Sheet(
-        children: <Widget>[
-          _Row(
-            icon: Icons.medication_rounded,
-            color: appPalette.green,
-            title: 'فيتامين د 1000',
-            detail: 'حبة واحدة · بعد الأكل · 8:00 م',
-          ),
-          _Row(
-            icon: Icons.medication_rounded,
-            color: appPalette.accent,
-            title: 'ميتفورمين 500',
-            detail: 'حبة · قبل الأكل · 8:00 ص و8:00 م',
-          ),
-          _Row(
-            icon: Icons.medication_rounded,
-            color: appPalette.orange,
-            title: 'أوميغا 3',
-            detail: 'كبسولة · بعد الغداء · 1:00 م',
-          ),
-        ],
-      ),
-      const SizedBox(height: 14),
-      const _Note(text: 'هذا ليس تشخيصًا، والطبيب هو من يقرر.'),
-    ]);
+        const SizedBox(height: 14),
+        const _Note(text: 'هذا ليس تشخيصًا، والطبيب هو من يقرر.'),
+      ],
+    );
   }
 }
 

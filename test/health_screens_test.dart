@@ -8,6 +8,14 @@ import 'package:healthylife/app/app_theme.dart';
 import 'package:healthylife/screens/health/health_home_screen.dart';
 import 'package:healthylife/screens/health/health_screens.dart';
 import 'package:healthylife/screens/sleep/sleep_home_screen.dart';
+import 'package:healthylife/models/medical_history.dart';
+import 'package:healthylife/models/medication.dart';
+import 'package:healthylife/models/vitals.dart';
+import 'package:healthylife/services/local_blood_pressure_repository.dart';
+import 'package:healthylife/services/local_blood_sugar_repository.dart';
+import 'package:healthylife/services/local_medical_history_repository.dart';
+import 'package:healthylife/services/local_medication_repository.dart';
+import 'package:healthylife/services/local_weight_repository.dart';
 import 'package:healthylife/services/serial_queue.dart';
 import 'package:healthylife/services/storage/prefs_cache.dart';
 import 'package:healthylife/services/storage/secure_store.dart';
@@ -182,14 +190,38 @@ void main() {
   });
 
   group('measurements', () {
-    testWidgets('shows the form and the last readings', (
+    testWidgets('shows the form and the readings on the device', (
       WidgetTester tester,
     ) async {
-      await tester.pumpWidget(_app(const MeasurementsScreen()));
+      final LocalBloodPressureRepository pressure =
+          LocalBloodPressureRepository();
+      await pressure.addReading(
+        systolic: 120,
+        diastolic: 80,
+        measuredAt: DateTime.now(),
+      );
+      final LocalBloodSugarRepository sugar = LocalBloodSugarRepository();
+      await sugar.addReading(
+        value: 96,
+        context: BloodSugarContext.fasting,
+        measuredAt: DateTime.now(),
+      );
+      final LocalWeightRepository weight = LocalWeightRepository();
+      await weight.addEntry(weightKg: 78.4, recordedAt: DateTime.now());
+
+      await tester.pumpWidget(
+        _app(
+          MeasurementsScreen(
+            pressureRepository: pressure,
+            sugarRepository: sugar,
+            weightRepository: weight,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
 
       expect(find.text('متابعة القياسات'), findsOneWidget);
       expect(find.text('ضغط، سكر، وزن'), findsOneWidget);
-      expect(find.text('تسجيل اليوم ناقص'), findsOneWidget);
       expect(find.text('ضغط'), findsOneWidget);
       expect(find.text('سكر'), findsOneWidget);
       expect(find.text('وزن'), findsOneWidget);
@@ -197,21 +229,114 @@ void main() {
       expect(find.text('اقرأ الاتجاه'), findsOneWidget);
       expect(find.text('ضغط الدم · 120/80'), findsOneWidget);
       expect(find.text('سكر صائم · 96'), findsOneWidget);
-      expect(find.text('ضغط الدم · 132/85'), findsOneWidget);
       expect(find.text('الوزن · 78.4 كجم'), findsOneWidget);
-      expect(find.text('مرحلة أولى'), findsOneWidget);
+      expect(find.text('طبيعي'), findsNWidgets(2));
+    });
+
+    testWidgets('saving a pressure reading stores it and shows it', (
+      WidgetTester tester,
+    ) async {
+      final LocalBloodPressureRepository pressure =
+          LocalBloodPressureRepository();
+      await tester.pumpWidget(
+        _app(
+          MeasurementsScreen(
+            pressureRepository: pressure,
+            sugarRepository: LocalBloodSugarRepository(),
+            weightRepository: LocalWeightRepository(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('لا توجد قياسات مسجلة بعد.'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField).at(0), '130');
+      await tester.enterText(find.byType(TextField).at(1), '85');
+      await tester.tap(find.text('حفظ القياس'));
+      await tester.pumpAndSettle();
+
+      expect((await pressure.getReadings()).length, 1);
+      expect(find.text('ضغط الدم · 130/85'), findsOneWidget);
+      expect(find.text('مرتفع قليلاً'), findsOneWidget);
+    });
+
+    testWidgets('saving a sugar reading keeps its context', (
+      WidgetTester tester,
+    ) async {
+      final LocalBloodSugarRepository sugar = LocalBloodSugarRepository();
+      await tester.pumpWidget(
+        _app(
+          MeasurementsScreen(
+            pressureRepository: LocalBloodPressureRepository(),
+            sugarRepository: sugar,
+            weightRepository: LocalWeightRepository(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('سكر'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).at(0), '145');
+      await tester.tap(find.text('بعد الأكل'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('حفظ القياس'));
+      await tester.pumpAndSettle();
+
+      final List<BloodSugarReading> readings = await sugar.getReadings();
+      expect(readings.length, 1);
+      expect(readings.single.value, 145);
+      expect(readings.single.context, BloodSugarContext.afterMeal);
+      expect(find.text('سكر بعد الأكل · 145'), findsOneWidget);
+    });
+
+    testWidgets('a value that is not a number is refused', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _app(
+          MeasurementsScreen(
+            pressureRepository: LocalBloodPressureRepository(),
+            sugarRepository: LocalBloodSugarRepository(),
+            weightRepository: LocalWeightRepository(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField).at(0), 'abc');
+      await tester.enterText(find.byType(TextField).at(1), '80');
+      await tester.tap(find.text('حفظ القياس'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('اكتب الانقباضي والانبساطي بالأرقام.'), findsOneWidget);
     });
 
     testWidgets('empty and error states', (WidgetTester tester) async {
       await tester.pumpWidget(
-        _app(const MeasurementsScreen(state: HealthLoadState.empty)),
+        _app(
+          MeasurementsScreen(
+            state: HealthLoadState.empty,
+            pressureRepository: LocalBloodPressureRepository(),
+            sugarRepository: LocalBloodSugarRepository(),
+            weightRepository: LocalWeightRepository(),
+          ),
+        ),
       );
       expect(find.text('لا توجد قياسات مسجلة بعد.'), findsOneWidget);
       expect(find.text('ضغط الدم · 120/80'), findsNothing);
 
       await tester.pumpWidget(
-        _app(const MeasurementsScreen(state: HealthLoadState.error)),
+        _app(
+          MeasurementsScreen(
+            state: HealthLoadState.error,
+            pressureRepository: LocalBloodPressureRepository(),
+            sugarRepository: LocalBloodSugarRepository(),
+            weightRepository: LocalWeightRepository(),
+          ),
+        ),
       );
+      await tester.pumpAndSettle();
       expect(find.text('تعذّر تحميل البيانات.'), findsOneWidget);
       expect(find.text('حاول مرة أخرى'), findsOneWidget);
     });
@@ -221,7 +346,21 @@ void main() {
     testWidgets('shows the four groups and their items', (
       WidgetTester tester,
     ) async {
-      await tester.pumpWidget(_app(const MedicalHistoryScreen()));
+      final LocalMedicalHistoryRepository repository =
+          LocalMedicalHistoryRepository();
+      await repository.save(
+        const MedicalHistory(
+          allergies: <String>['البنسلين', 'الفول السوداني'],
+          conditions: <String>['ارتفاع ضغط الدم'],
+          surgeries: <String>['استئصال الزائدة 2019'],
+          family: <String>['سكري من الدرجة الثانية'],
+        ),
+      );
+
+      await tester.pumpWidget(
+        _app(MedicalHistoryScreen(repository: repository)),
+      );
+      await tester.pumpAndSettle();
 
       expect(find.text('التاريخ المرضي'), findsOneWidget);
       for (final String group in <String>[
@@ -244,63 +383,183 @@ void main() {
       expect(find.text('إضافة'), findsNWidgets(4));
     });
 
-    testWidgets('empty state hides the groups', (WidgetTester tester) async {
+    testWidgets('adding an item saves it and shows it', (
+      WidgetTester tester,
+    ) async {
+      final LocalMedicalHistoryRepository repository =
+          LocalMedicalHistoryRepository();
       await tester.pumpWidget(
-        _app(const MedicalHistoryScreen(state: HealthLoadState.empty)),
+        _app(MedicalHistoryScreen(repository: repository)),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField).first, 'البنسلين');
+      await tester.tap(find.text('إضافة').first);
+      await tester.pumpAndSettle();
+
+      expect((await repository.getHistory()).allergies, <String>['البنسلين']);
+      expect(find.text('البنسلين'), findsOneWidget);
+    });
+
+    testWidgets('a suggestion adds its item in one tap', (
+      WidgetTester tester,
+    ) async {
+      final LocalMedicalHistoryRepository repository =
+          LocalMedicalHistoryRepository();
+      await tester.pumpWidget(
+        _app(MedicalHistoryScreen(repository: repository)),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('الأسبرين'));
+      await tester.pumpAndSettle();
+
+      expect((await repository.getHistory()).allergies, <String>['الأسبرين']);
+    });
+
+    testWidgets('removing an item takes it out of the store', (
+      WidgetTester tester,
+    ) async {
+      final LocalMedicalHistoryRepository repository =
+          LocalMedicalHistoryRepository();
+      await repository.save(
+        const MedicalHistory(allergies: <String>['البنسلين']),
+      );
+      await tester.pumpWidget(
+        _app(MedicalHistoryScreen(repository: repository)),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('البنسلين'));
+      await tester.pumpAndSettle();
+
+      expect((await repository.getHistory()).allergies, isEmpty);
+    });
+
+    testWidgets('empty state shows the note and the groups', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _app(
+          MedicalHistoryScreen(
+            state: HealthLoadState.empty,
+            repository: LocalMedicalHistoryRepository(),
+          ),
+        ),
       );
       expect(find.text('لم تُضف عناصر بعد.'), findsOneWidget);
-      expect(find.text('البنسلين'), findsNothing);
+      expect(find.text('الحساسية'), findsOneWidget);
     });
   });
 
   group('medication reminders', () {
-    testWidgets('shows the form and the three medications', (
+    testWidgets('shows the form and the medications on the device', (
       WidgetTester tester,
     ) async {
-      await tester.pumpWidget(_app(const MedicationRemindersScreen()));
+      final LocalMedicationRepository repository = LocalMedicationRepository();
+      await repository.addMedication(
+        name: 'فيتامين د 1000',
+        dose: 'حبة واحدة',
+        times: <String>['08:00', '20:00'],
+        note: 'بعد الأكل',
+      );
+
+      await tester.pumpWidget(
+        _app(MedicationRemindersScreen(repository: repository)),
+      );
+      await tester.pumpAndSettle();
 
       expect(find.text('تذكير الأدوية'), findsOneWidget);
-      expect(find.text('3 أدوية · تذكير لكل جرعة'), findsOneWidget);
-      expect(find.text('8:00 ص'), findsOneWidget);
-      expect(find.text('8:00 م'), findsOneWidget);
+      expect(find.text('دواء واحد · تذكير لكل جرعة'), findsOneWidget);
       expect(find.text('إضافة موعد'), findsOneWidget);
-      expect(find.text('فيتامين د 1000'), findsNWidgets(2));
+      expect(find.text('فيتامين د 1000'), findsOneWidget);
+      expect(
+        find.textContaining('حبة واحدة · بعد الأكل ·'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('adding a medication saves it and shows it', (
+      WidgetTester tester,
+    ) async {
+      final LocalMedicationRepository repository = LocalMedicationRepository();
+      await tester.pumpWidget(
+        _app(MedicationRemindersScreen(repository: repository)),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField).at(0), 'ميتفورمين 500');
+      await tester.enterText(find.byType(TextField).at(1), 'حبة');
+      await tester.tap(find.text('إضافة موعد'));
+      await tester.pumpAndSettle();
+      // The time picker's confirm action is the last button of the dialog.
+      await tester.tap(find.byType(TextButton).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('إضافة دواء'));
+      await tester.pumpAndSettle();
+
+      final List<Medication> saved = await repository.getMedications();
+      expect(saved.length, 1);
+      expect(saved.single.name, 'ميتفورمين 500');
+      expect(saved.single.times.length, 1);
       expect(find.text('ميتفورمين 500'), findsOneWidget);
-      expect(find.text('أوميغا 3'), findsOneWidget);
+    });
+
+    testWidgets('a medication without a time is refused', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _app(
+          MedicationRemindersScreen(
+            repository: LocalMedicationRepository(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField).at(0), 'دواء');
+      await tester.enterText(find.byType(TextField).at(1), 'حبة');
+      await tester.tap(find.text('إضافة دواء'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('اكتب اسم الدواء وجرعته وموعدًا واحدًا على الأقل.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('tapping a medication logs its dose', (
+      WidgetTester tester,
+    ) async {
+      final LocalMedicationRepository repository = LocalMedicationRepository();
+      await repository.addMedication(
+        name: 'أوميغا 3',
+        dose: 'كبسولة',
+        times: <String>['13:00'],
+      );
+      await tester.pumpWidget(
+        _app(MedicationRemindersScreen(repository: repository)),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('أوميغا 3'));
+      await tester.pumpAndSettle();
+
+      final List<Medication> saved = await repository.getMedications();
+      expect(saved.single.takenToday(DateTime.now()), 1);
+      expect(find.textContaining('تم اليوم 1 من 1'), findsOneWidget);
     });
 
     testWidgets('empty state', (WidgetTester tester) async {
       await tester.pumpWidget(
-        _app(const MedicationRemindersScreen(state: HealthLoadState.empty)),
+        _app(
+          MedicationRemindersScreen(
+            state: HealthLoadState.empty,
+            repository: LocalMedicationRepository(),
+          ),
+        ),
       );
       expect(find.text('لم تُضف أدوية بعد.'), findsOneWidget);
-      expect(find.text('ميتفورمين 500'), findsNothing);
-    });
-  });
-
-  group('drug guide', () {
-    testWidgets('shows the search box, the topics and the disclaimer', (
-      WidgetTester tester,
-    ) async {
-      await tester.pumpWidget(_app(const DrugGuideScreen()));
-
-      expect(find.text('دليل الدواء'), findsOneWidget);
-      expect(find.text('اكتب العرض الذي تشكو منه'), findsOneWidget);
-      expect(find.text('اكتب عرضك، مثال: صداع'), findsOneWidget);
-      expect(find.text('اعرض الخيارات'), findsOneWidget);
-      expect(find.text('مواضيع جاهزة'), findsOneWidget);
-      for (final String topic in <String>[
-        'زكام',
-        'صداع',
-        'مغص',
-        'حساسية',
-        'ألم ظهر',
-        'ألم أعصاب',
-        'فيتامين C',
-        'مزيد من المواضيع',
-      ]) {
-        expect(find.text(topic), findsOneWidget, reason: 'missing $topic');
-      }
     });
   });
 

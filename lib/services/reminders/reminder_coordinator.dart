@@ -1,5 +1,8 @@
 import '../../app/app_locale.dart';
+import '../../models/medication.dart';
+import '../local_medication_repository.dart';
 import '../local_water_repository.dart';
+import '../medication_repository.dart';
 import '../water_repository.dart';
 import 'notification_preferences.dart';
 import 'reminder_scheduler.dart';
@@ -16,7 +19,10 @@ import 'reminder_scheduler.dart';
 class ReminderCoordinator {
   ReminderCoordinator._();
 
-  static Future<void> sync({WaterRepository? waterRepository}) async {
+  static Future<void> sync({
+    WaterRepository? waterRepository,
+    MedicationRepository? medicationRepository,
+  }) async {
     final prefs = await NotificationPreferences.load();
     if (!prefs.generalEnabled) {
       await ReminderScheduler.instance.replaceAll(const <DailyReminder>[]);
@@ -25,9 +31,9 @@ class ReminderCoordinator {
 
     final water = waterRepository ?? LocalWaterRepository();
     final reminders = <DailyReminder>[];
+    final bool isArabic =
+        AppLocale.current.value.languageCode.toLowerCase() == 'ar';
     if (await water.getRemindersEnabled()) {
-      final isArabic =
-          AppLocale.current.value.languageCode.toLowerCase() == 'ar';
       reminders.add(
         DailyReminder(
           id: 'water',
@@ -36,6 +42,24 @@ class ReminderCoordinator {
               ? 'اشرب كوب ماء لإكمال هدفك اليوم.'
               : 'Drink a glass of water to keep today on track.',
           times: await water.getReminderTimes(),
+          playSound: prefs.soundEnabled,
+          enableVibration: prefs.vibrationEnabled,
+        ),
+      );
+    }
+
+    final MedicationRepository medications =
+        medicationRepository ?? LocalMedicationRepository();
+    for (final Medication medication in await medications.getMedications()) {
+      if (!medication.remind || medication.times.isEmpty) continue;
+      reminders.add(
+        DailyReminder(
+          id: 'medication_${medication.id}',
+          title: medication.name,
+          body: isArabic
+              ? 'حان موعد ${medication.name}، ${medication.dose}.'
+              : 'Time for ${medication.name}, ${medication.dose}.',
+          times: medication.times,
           playSound: prefs.soundEnabled,
           enableVibration: prefs.vibrationEnabled,
         ),
