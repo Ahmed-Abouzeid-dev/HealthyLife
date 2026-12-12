@@ -7,17 +7,24 @@ import 'package:healthylife/app/app_palette.dart';
 import 'package:healthylife/app/app_theme.dart';
 import 'package:healthylife/models/medicine_guide.dart';
 import 'package:healthylife/screens/health/health_screens.dart';
+import 'package:healthylife/services/api/api_exception.dart';
 import 'package:healthylife/services/medicine_guide_repository.dart';
 import 'package:healthylife/services/serial_queue.dart';
 import 'package:healthylife/services/storage/prefs_cache.dart';
 import 'package:healthylife/services/storage/secure_store.dart';
 
 class _FakeGuide implements MedicineGuideRepository {
-  _FakeGuide({this.result, this.topicsList = const <MedicineTopic>[], this.fails = false});
+  _FakeGuide({
+    this.result,
+    this.topicsList = const <MedicineTopic>[],
+    this.fails = false,
+    this.error,
+  });
 
   final MedicineGuideResult? result;
   final List<MedicineTopic> topicsList;
   final bool fails;
+  final Object? error;
   int calls = 0;
   String lastQuery = '';
   String lastLang = '';
@@ -30,6 +37,7 @@ class _FakeGuide implements MedicineGuideRepository {
     calls++;
     lastQuery = query;
     lastLang = lang;
+    if (error != null) throw error!;
     if (fails) throw Exception('offline');
     return result ?? const MedicineGuideResult(status: 'no_match');
   }
@@ -240,5 +248,90 @@ void main() {
     expect(find.text('For pain relief'), findsOneWidget);
     expect(find.text('See a doctor if'), findsOneWidget);
     expect(find.text('The guide does not prescribe'), findsOneWidget);
+  });
+
+  testWidgets('the field takes focus and typed text, and the button unlocks', (
+    WidgetTester tester,
+  ) async {
+    _tall(tester);
+    final _FakeGuide guide = _FakeGuide(result: _ok);
+    await tester.pumpWidget(_app(DrugGuideScreen(repository: guide)));
+    await tester.pumpAndSettle();
+
+    final Finder field = find.byType(TextField);
+    expect(field, findsOneWidget);
+    final TextField widget = tester.widget<TextField>(field);
+    expect(widget.readOnly, isFalse);
+    expect(widget.enabled, isNot(false));
+    expect(widget.controller, isNotNull);
+
+    ElevatedButton button() =>
+        tester.widget<ElevatedButton>(find.byType(ElevatedButton));
+    expect(button().onPressed, isNull, reason: 'the button starts locked');
+
+    // Tap like a thumb would, then type on the platform keyboard.
+    await tester.tap(field);
+    await tester.pump();
+    expect(tester.testTextInput.isVisible, isTrue);
+    expect(
+      tester.widget<TextField>(field).focusNode?.hasFocus ?? true,
+      isTrue,
+    );
+
+    tester.testTextInput.enterText('صداع');
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.widget<TextField>(field).controller?.text,
+      'صداع',
+      reason: 'the text reached the controller',
+    );
+    expect(button().onPressed, isNotNull, reason: 'two letters unlock it');
+
+    // One letter is still too short for the guide.
+    tester.testTextInput.enterText('ص');
+    await tester.pumpAndSettle();
+    expect(button().onPressed, isNull);
+  });
+
+  testWidgets('an expired session says so instead of spinning', (
+    WidgetTester tester,
+  ) async {
+    _tall(tester);
+    final _FakeGuide guide = _FakeGuide(
+      error: ApiException(failure: ApiFailure.unauthorized, statusCode: 401),
+    );
+    await tester.pumpWidget(_app(DrugGuideScreen(repository: guide)));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'صداع');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('اعرض الخيارات'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('انتهت الجلسة. سجّل الدخول من جديد وسيجيب الدليل.'),
+      findsOneWidget,
+    );
+    expect(find.text('إعادة المحاولة'), findsOneWidget);
+  });
+
+  testWidgets('a dead network says so, not the session line', (
+    WidgetTester tester,
+  ) async {
+    _tall(tester);
+    final _FakeGuide guide = _FakeGuide(
+      error: ApiException(failure: ApiFailure.network),
+    );
+    await tester.pumpWidget(_app(DrugGuideScreen(repository: guide)));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'صداع');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('اعرض الخيارات'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('لا يوجد اتصال بالسيرفر. تحقق من الشبكة وأعد المحاولة.'),
+      findsOneWidget,
+    );
   });
 }

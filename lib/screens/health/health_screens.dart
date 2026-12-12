@@ -2754,7 +2754,7 @@ class _DrugGuideScreenState extends State<DrugGuideScreen> {
   List<MedicineTopic> _topics = <MedicineTopic>[];
   MedicineGuideResult? _result;
   bool _asking = false;
-  bool _failed = false;
+  String _errorText = '';
   String _askedQuery = '';
 
   @override
@@ -2791,7 +2791,7 @@ class _DrugGuideScreenState extends State<DrugGuideScreen> {
     if (query.length < 2) return;
     setState(() {
       _asking = true;
-      _failed = false;
+      _errorText = '';
       _result = null;
       _askedQuery = query;
     });
@@ -2805,14 +2805,31 @@ class _DrugGuideScreenState extends State<DrugGuideScreen> {
         _asking = false;
         _result = result;
       });
-    } catch (_) {
+    } catch (error) {
       if (!mounted) return;
       setState(() {
         _asking = false;
         _result = null;
-        _failed = true;
+        _errorText = _errorMessage(error);
       });
     }
+  }
+
+  /// Says what actually went wrong, so a signed-out session and a dead
+  /// network do not look the same to the person holding the phone.
+  String _errorMessage(Object error) {
+    if (error is ApiException) {
+      return switch (error.failure) {
+        ApiFailure.unauthorized => tr(context, 'healthGuideSession'),
+        ApiFailure.forbidden => tr(context, 'healthGuideForbidden'),
+        ApiFailure.network => tr(context, 'healthGuideNetwork'),
+        ApiFailure.timeout => tr(context, 'healthGuideTimeout'),
+        _ => error.messages.isNotEmpty
+            ? error.messages.first
+            : tr(context, 'healthGuideFailed'),
+      };
+    }
+    return tr(context, 'healthGuideFailed');
   }
 
   @override
@@ -2899,11 +2916,11 @@ class _DrugGuideScreenState extends State<DrugGuideScreen> {
             text: tr(context, 'healthGuideAsking'),
             busy: true,
           ),
-        ] else if (_failed) ...<Widget>[
+        ] else if (_errorText.isNotEmpty) ...<Widget>[
           const SizedBox(height: 18),
           _GuideStateCard(
             icon: Icons.cloud_off_rounded,
-            text: tr(context, 'healthGuideFailed'),
+            text: _errorText,
             actionLabel: tr(context, 'healthGuideRetry'),
             onAction: () => unawaited(_ask(_askedQuery)),
           ),

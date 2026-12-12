@@ -501,6 +501,23 @@ const Map<String, List<String>> appStringsEL = <String, List<String>>{
     'الدليل لم يجب. تحقق من الاتصال وأعد المحاولة.',
   ],
   'healthGuideRetry': ['Try again', 'إعادة المحاولة'],
+  'healthGuideSession': [
+    'Your session ended. Sign in again and the guide will answer.',
+    'انتهت الجلسة. سجّل الدخول من جديد وسيجيب الدليل.',
+  ],
+  'healthGuideForbidden': [
+    'This account is not allowed to use the guide.',
+    'هذا الحساب غير مسموح له باستخدام الدليل.',
+  ],
+  'healthGuideNetwork': [
+    'No connection to the server. Check your network and try again.',
+    'لا يوجد اتصال بالسيرفر. تحقق من الشبكة وأعد المحاولة.',
+  ],
+  'healthGuideTimeout': [
+    'The server took too long to answer. Try again.',
+    'السيرفر تأخر في الرد. أعد المحاولة.',
+  ],
+
   'healthGuideReferral': [
     'This needs a doctor, not a guide. A doctor decides the medicine and the dose.',
     'هذه الحالة تحتاج طبيباً وليس دليلاً. الطبيب هو من يحدد الدواء والجرعة.',
