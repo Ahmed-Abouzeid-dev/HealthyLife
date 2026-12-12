@@ -48,6 +48,56 @@ class ReminderCoordinator {
       );
     }
 
+    // The four daily reminders the device owns: no server content is needed
+    // for any of them, so they ring even with no connection.
+    final Map<ReminderKind, (String, String, String)> copy =
+        <ReminderKind, (String, String, String)>{
+          ReminderKind.activity: (
+            'وقت الحركة',
+            'A short walk',
+            'امشِ عشر دقائق، فالمشي المنتظم يحافظ على ضغطك ونومك.',
+          ),
+          ReminderKind.workout: (
+            'وقت التمرين',
+            'Workout time',
+            'التمرين اليومي جاهز. ابدأ بعشر دقائق فقط إن كان اليوم مزدحماً.',
+          ),
+          ReminderKind.sleep: (
+            'وقت النوم',
+            'Time to sleep',
+            'اقترب موعد نومك: أطفئ الشاشات وابدأ روتينك الهادئ.',
+          ),
+          ReminderKind.meal: (
+            'وقت الوجبة',
+            'Meal time',
+            'حان موعد وجبتك. سجّلها بعد الأكل ليبقى حسابك اليومي دقيقاً.',
+          ),
+        };
+    const Map<ReminderKind, String> englishBody = <ReminderKind, String>{
+      ReminderKind.activity:
+          'Walk for ten minutes; regular walking helps your pressure and sleep.',
+      ReminderKind.workout:
+          'Your daily workout is ready. Ten minutes is enough on a busy day.',
+      ReminderKind.sleep:
+          'Your bedtime is near: put the screens away and start winding down.',
+      ReminderKind.meal:
+          'Your meal is due. Log it after you eat so the day stays accurate.',
+    };
+    for (final ReminderKind kind in ReminderKind.values) {
+      if (!prefs.enabledFor(kind)) continue;
+      final (String titleAr, String titleEn, String bodyAr) = copy[kind]!;
+      reminders.add(
+        DailyReminder(
+          id: 'reminder_${kind.name}',
+          title: isArabic ? titleAr : titleEn,
+          body: isArabic ? bodyAr : englishBody[kind]!,
+          times: NotificationPreferences.timesFor(kind),
+          playSound: prefs.soundEnabled,
+          enableVibration: prefs.vibrationEnabled,
+        ),
+      );
+    }
+
     final MedicationRepository medications =
         medicationRepository ?? LocalMedicationRepository();
     for (final Medication medication in await medications.getMedications()) {

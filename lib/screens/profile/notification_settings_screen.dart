@@ -16,9 +16,9 @@ import '../../widgets/app_page_header.dart';
 /// the water module write the same stored value, and [ReminderCoordinator]
 /// schedules or cancels the notifications.
 ///
-/// Activity, workout, sleep and meal reminders need content from the account
-/// server (which workout day, which meal plan, the sleep goal), so they are
-/// shown as unavailable instead of pretending to work.
+/// Activity, workout, sleep and meal reminders are daily notifications the
+/// device delivers by itself, so each one has its own switch next to the water
+/// one. Nothing on this screen needs the account server.
 class NotificationSettingsScreen extends StatefulWidget {
   const NotificationSettingsScreen({super.key});
 
@@ -174,10 +174,38 @@ class _NotificationSettingsScreenState
                       enabled: generalEnabled,
                       onChanged: _setWater,
                     ),
-                    _unavailableRow(title: tr(context, 'activityReminders')),
-                    _unavailableRow(title: tr(context, 'workoutReminders')),
-                    _unavailableRow(title: tr(context, 'sleepReminders')),
-                    _unavailableRow(title: tr(context, 'mealReminders')),
+                    _toggleRow(
+                      title: tr(context, 'activityReminders'),
+                      subtitle: _kindSubtitle(ReminderKind.activity),
+                      value: _preferences.activityEnabled,
+                      enabled: generalEnabled,
+                      onChanged: (bool value) =>
+                          _setKind(ReminderKind.activity, value),
+                    ),
+                    _toggleRow(
+                      title: tr(context, 'workoutReminders'),
+                      subtitle: _kindSubtitle(ReminderKind.workout),
+                      value: _preferences.workoutEnabled,
+                      enabled: generalEnabled,
+                      onChanged: (bool value) =>
+                          _setKind(ReminderKind.workout, value),
+                    ),
+                    _toggleRow(
+                      title: tr(context, 'sleepReminders'),
+                      subtitle: _kindSubtitle(ReminderKind.sleep),
+                      value: _preferences.sleepEnabled,
+                      enabled: generalEnabled,
+                      onChanged: (bool value) =>
+                          _setKind(ReminderKind.sleep, value),
+                    ),
+                    _toggleRow(
+                      title: tr(context, 'mealReminders'),
+                      subtitle: _kindSubtitle(ReminderKind.meal),
+                      value: _preferences.mealEnabled,
+                      enabled: generalEnabled,
+                      onChanged: (bool value) =>
+                          _setKind(ReminderKind.meal, value),
+                    ),
                   ],
                 ),
         ),
@@ -201,17 +229,24 @@ class _NotificationSettingsScreenState
     );
   }
 
-  Widget _unavailableRow({required String title}) {
-    return _row(
-      title: title,
-      subtitle: tr(
-        context,
-        'needsTheAccountServerTurnsOnOnceAccountsAreConnected',
-      ),
-      value: false,
-      isEnabled: false,
-      onChanged: null,
+  /// What one of the four daily reminders says under its name.
+  String _kindSubtitle(ReminderKind kind) {
+    if (!_preferences.generalEnabled) {
+      return tr(context, 'pausedUntilGeneralNotificationsAreOn');
+    }
+    if (!_preferences.enabledFor(kind)) {
+      return tr(context, 'off');
+    }
+    final String times = NotificationPreferences.timesFor(kind).join(', ');
+    return _text(
+      'Every day at $times',
+      'كل يوم الساعة $times',
     );
+  }
+
+  Future<void> _setKind(ReminderKind kind, bool value) async {
+    await NotificationPreferences.setEnabled(kind, value);
+    await _afterChange(askedForPermission: value);
   }
 
   Widget _row({
