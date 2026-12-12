@@ -1,22 +1,20 @@
 /// Everything Google sign-in needs from Google Cloud, in one place.
 ///
-/// [googleWebClientId] is the **Web** OAuth client id (not the Android one).
-/// It is the value Google signs the ID token for, and the same value has to be
+/// [googleWebClientIdFallback] is the **Web** OAuth client id (not the Android
+/// one). Google signs the ID token for it, and the same value has to be
 /// registered on the backend: `POST /api/Auth/google-login` checks the token's
 /// audience, and a token issued for a different client comes back as
 /// "Google Token غير صالح أو منتهي الصلاحية".
 ///
-/// Where to get it: Google Cloud console -> APIs & Services -> Credentials ->
-/// OAuth 2.0 Client IDs -> the client of type "Web application".
+/// Where it comes from: Google Cloud console -> APIs & Services -> Credentials
+/// -> OAuth 2.0 Client IDs -> the client of type "Web application".
 ///
-/// The Android client (package `com.healthylife.app` + the SHA-1 of the signing
-/// key) is not referenced in code: Google matches it through the package name
-/// and the signature, so a debug build needs the debug key's SHA-1 registered
-/// and a release build needs the release (or Play App Signing) SHA-1.
-///
-/// Paste the id below, or pass it at build time with
-/// `--dart-define=GOOGLE_WEB_CLIENT_ID=...`.
-const String googleWebClientId = String.fromEnvironment(
+/// A build can override it with
+/// `--dart-define=GOOGLE_WEB_CLIENT_ID=...`, which wins over the value below.
+const String googleWebClientIdFallback =
+    '292072239107-egjbfmcdroj7brlsk8ageisbqtb9her5.apps.googleusercontent.com';
+
+const String _googleWebClientIdFromBuild = String.fromEnvironment(
   'GOOGLE_WEB_CLIENT_ID',
   defaultValue: '',
 );
@@ -28,6 +26,17 @@ const String googleIosClientId = String.fromEnvironment(
   defaultValue: '',
 );
 
-/// False until [googleWebClientId] is filled in. The sign-in screen says so
+/// Set to '' by a test to exercise the "not set up yet" path. Never set by the
+/// app.
+String? googleWebClientIdTestOverride;
+
+/// The Web client id this build uses.
+String get googleWebClientId =>
+    googleWebClientIdTestOverride ??
+    (_googleWebClientIdFromBuild.trim().isNotEmpty
+        ? _googleWebClientIdFromBuild.trim()
+        : googleWebClientIdFallback.trim());
+
+/// False when no Web client id is compiled in. The sign-in screen says so
 /// instead of letting the flow fail inside Google.
-bool get isGoogleSignInConfigured => googleWebClientId.trim().isNotEmpty;
+bool get isGoogleSignInConfigured => googleWebClientId.isNotEmpty;

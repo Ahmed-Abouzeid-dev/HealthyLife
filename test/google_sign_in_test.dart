@@ -11,6 +11,7 @@ import 'package:healthylife/services/api/api_auth_service.dart';
 import 'package:healthylife/services/api/api_client.dart';
 import 'package:healthylife/services/api/api_config.dart';
 import 'package:healthylife/services/api/api_tokens.dart';
+import 'package:healthylife/services/auth/google_sign_in_config.dart';
 import 'package:healthylife/services/auth/google_sign_in_gateway.dart';
 import 'package:healthylife/services/auth_service.dart';
 import 'package:healthylife/services/storage/prefs_cache.dart';
@@ -97,11 +98,13 @@ void main() {
     SecureStore.instance = InMemorySecureStore();
     AccountScope.set(null);
     AuthService.instance = LocalAuthService();
+    googleWebClientIdTestOverride = null;
   });
 
   tearDown(() {
     AuthService.instance = LocalAuthService();
     AccountScope.set(null);
+    googleWebClientIdTestOverride = null;
   });
 
   test('a Google token signs the account in and starts the session', () async {
@@ -181,11 +184,20 @@ void main() {
     expect(AuthService.instance.currentAccount, isNull);
   });
 
+  test('the compiled Web client id is the one Google Cloud issued', () {
+    googleWebClientIdTestOverride = null;
+    expect(
+      googleWebClientId,
+      '292072239107-egjbfmcdroj7brlsk8ageisbqtb9her5.apps.googleusercontent.com',
+    );
+    expect(isGoogleSignInConfigured, isTrue);
+  });
+
   testWidgets('the button says the build is not configured yet', (
     WidgetTester tester,
   ) async {
-    // No Web client id is compiled in during tests, so the screen answers
-    // before Google is ever asked.
+    // A build without a Web client id answers before Google is asked.
+    googleWebClientIdTestOverride = '';
     await tester.pumpWidget(_app());
     final Finder button = find.text('المتابعة باستخدام Google');
     await tester.ensureVisible(button);
