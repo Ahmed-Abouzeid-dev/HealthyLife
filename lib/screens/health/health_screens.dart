@@ -1,8 +1,12 @@
+import 'dart:typed_data';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../../app/app_palette.dart';
 import '../../app/app_strings.dart';
 import '../../models/medical_history.dart';
+import '../../models/lab_report.dart';
 import '../../models/medication.dart';
 import '../../models/vitals.dart';
 import '../../models/weight_entry.dart';
@@ -10,7 +14,10 @@ import '../../services/app_feedback.dart';
 import '../../services/blood_pressure_repository.dart';
 import '../../services/blood_sugar_repository.dart';
 import '../../services/medical_history_repository.dart';
+import '../../services/api/api_exception.dart';
+import '../../services/lab_reading_repository.dart';
 import '../../services/medication_repository.dart';
+import '../../services/profile_data_store.dart';
 import '../../services/reminders/reminder_coordinator.dart';
 import '../../services/repositories.dart';
 import '../../services/weight_repository.dart';
@@ -682,216 +689,401 @@ Widget _page(
 // 1. Lab reading
 // ---------------------------------------------------------------------------
 
-/// One row of a lab result. The summary above the list is counted from these
-/// entries so the two can never disagree.
-class _LabResult {
-  const _LabResult({
-    required this.titleKey,
-    required this.detailKey,
-    required this.statusKey,
+class LabReadingScreen extends StatefulWidget {
+  const LabReadingScreen({
+    super.key,
+    this.state = HealthLoadState.ready,
+    this.repository,
   });
 
-  final String titleKey;
-  final String detailKey;
-  final String statusKey;
+  /// Forces a load state instead of reading a report; used by the tests.
+  final HealthLoadState state;
+  final LabReadingRepository? repository;
 
-  bool get isNormal => statusKey == 'healthStatusNormal';
-
-  Color get color => isNormal ? appPalette.green : appPalette.warning;
+  @override
+  State<LabReadingScreen> createState() => _LabReadingScreenState();
 }
 
-const List<_LabResult> _demoLabResults = <_LabResult>[
-  _LabResult(
-    titleKey: 'healthLabSugarTitle',
-    detailKey: 'healthLabSugarDetail',
-    statusKey: 'healthStatusFollowUp',
-  ),
-  _LabResult(
-    titleKey: 'healthLabVitaminDTitle',
-    detailKey: 'healthLabVitaminDDetail',
-    statusKey: 'healthStatusLow',
-  ),
-  _LabResult(
-    titleKey: 'healthLabCholesterolTitle',
-    detailKey: 'healthLabCholesterolDetail',
-    statusKey: 'healthStatusNormal',
-  ),
-  _LabResult(
-    titleKey: 'healthLabHemoglobinTitle',
-    detailKey: 'healthLabHemoglobinDetail',
-    statusKey: 'healthStatusNormal',
-  ),
-];
+class _LabReadingScreenState extends State<LabReadingScreen> {
+  /// The API's own upload limit.
+  static const int maxFileBytes = 12 * 1024 * 1024;
 
-class LabReadingScreen extends StatelessWidget {
-  const LabReadingScreen({super.key, this.state = HealthLoadState.ready});
+  late final LabReadingRepository _repository =
+      widget.repository ?? createLabReadingRepository();
 
-  final HealthLoadState state;
+  late HealthLoadState _listState = widget.state;
+  int _mode = 0;
+  LabReport? _report;
+  String? _pickedName;
+  List<int>? _pickedBytes;
+  bool _busy = false;
+  String? _error;
+  final TextEditingController _values = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _values.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _values.dispose();
+    super.dispose();
+  }
+
+  bool get _hasInput => _mode == 0 ? _pickedBytes != null : _values.text.trim().isNotEmpty;
+
+  String _lang(BuildContext context) =>
+      Localizations.localeOf(context).languageCode == 'ar' ? 'ar' : 'en';
+
+  /// The API picks its reference range by sex. The profile keeps the gender,
+  /// and a report with no profile falls back to the male range.
+  Future<String> _sex() async {
+    try {
+      final ProfileData data = await ProfileDataStore.load();
+      final String gender = '${data.gender ?? ''}'.toLowerCase();
+      if (gender.startsWith('f') || gender.contains('female') || gender.contains('أنث')) {
+        return 'female';
+      }
+    } catch (error) {
+      AppLog.warn('lib/screens/health/health_screens.dart', error);
+    }
+    return 'male';
+  }
+
+  Future<void> _pickFile() async {
+    try {
+      final List<PlatformFile> files = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: <String>['pdf', 'jpg', 'jpeg', 'png', 'webp'],
+      );
+      if (files.isEmpty) return;
+      final PlatformFile file = files.first;
+      final int size = file.lengthSync() ?? 0;
+      if (size > maxFileBytes) {
+        if (!mounted) return;
+        setState(() => _error = tr(context, 'healthLabsFileTooBig'));
+        return;
+      }
+      final Uint8List bytes = await file.readAsBytes();
+      if (!mounted) return;
+      setState(() {
+        _pickedName = file.name;
+        _pickedBytes = bytes;
+        _error = null;
+      });
+    } catch (error) {
+      AppLog.warn('lib/screens/health/health_screens.dart', error);
+      if (!mounted) return;
+      setState(() => _error = tr(context, 'healthLabsFailed'));
+    }
+  }
+
+  Future<void> _read() async {
+    if (_busy || !_hasInput) return;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _busy = true;
+      _error = null;
+      _listState = HealthLoadState.loading;
+    });
+    try {
+      final String lang = _lang(context);
+      final String sex = await _sex();
+      final LabReport report = _mode == 0
+          ? await _repository.readFile(
+              bytes: _pickedBytes ?? const <int>[],
+              fileName: _pickedName ?? 'report',
+              lang: lang,
+              sex: sex,
+            )
+          : await _repository.readText(
+              text: _values.text.trim(),
+              lang: lang,
+              sex: sex,
+            );
+      if (!mounted) return;
+      setState(() {
+        _report = report;
+        _busy = false;
+        if (report.needsText) {
+          // The upload had no readable text: offer the numbers box instead.
+          _mode = 1;
+          _listState = HealthLoadState.empty;
+          _error = tr(context, 'healthLabsNeedsText');
+        } else if (report.isEmpty) {
+          _listState = HealthLoadState.empty;
+        } else {
+          _listState = HealthLoadState.ready;
+        }
+      });
+    } catch (error) {
+      AppLog.warn('lib/screens/health/health_screens.dart', error);
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _listState = HealthLoadState.error;
+        _error = error is ApiException ? error.message : null;
+      });
+    }
+  }
 
   String _summaryLine(BuildContext context) {
-    final int total = _demoLabResults.length;
-    final int normal = _demoLabResults
-        .where((_LabResult result) => result.isNormal)
-        .length;
-    final int low = _demoLabResults
-        .where((_LabResult result) => result.statusKey == 'healthStatusLow')
-        .length;
-    final int follow = _demoLabResults
-        .where(
-          (_LabResult result) => result.statusKey == 'healthStatusFollowUp',
-        )
-        .length;
+    final LabReport? report = _report;
+    if (report == null) return '';
+    final bool arabic = Localizations.localeOf(context).languageCode == 'ar';
+    final String server = arabic ? report.summaryAr : report.summaryEn;
+    if (server.isNotEmpty) return server;
     final List<String> parts = <String>[
-      trArgs(context, 'healthSummaryNormal', <String>['$normal']),
+      trArgs(context, 'healthSummaryNormal', <String>['${report.countWithStatus('normal')}']),
     ];
+    final int low = report.countWithStatus('low');
+    final int high = report.countWithStatus('high');
     if (low > 0) {
       parts.add(trArgs(context, 'healthSummaryLow', <String>['$low']));
     }
-    if (follow > 0) {
-      parts.add(trArgs(context, 'healthSummaryFollow', <String>['$follow']));
+    if (high > 0) {
+      parts.add(trArgs(context, 'healthSummaryFollow', <String>['$high']));
     }
     return trArgs(context, 'healthSummaryLine', <String>[
-      '$total',
+      '${report.readCount}',
       parts.join(' · '),
     ]);
   }
 
+  Color _statusColor(String status) => switch (status) {
+    'low' => appPalette.warning,
+    'high' => appPalette.red,
+    _ => appPalette.green,
+  };
+
+  String _statusLabel(BuildContext context, LabValue value) {
+    final bool arabic = Localizations.localeOf(context).languageCode == 'ar';
+    final String? server = arabic ? value.labelAr : value.labelEn;
+    if (server != null && server.isNotEmpty) return server;
+    return switch (value.status) {
+      'low' => tr(context, 'healthStatusLow'),
+      'high' => tr(context, 'healthStatusHigh'),
+      _ => tr(context, 'healthStatusNormal'),
+    };
+  }
+
+  List<String> _nextSteps(BuildContext context) {
+    final LabReport? report = _report;
+    if (report == null) return const <String>[];
+    final bool arabic = Localizations.localeOf(context).languageCode == 'ar';
+    final String text = arabic ? report.nextStepsAr : report.nextStepsEn;
+    if (text.isEmpty) return const <String>[];
+    return text
+        .split(RegExp(r'\r?\n|•'))
+        .map((String line) => line.replaceFirst(RegExp(r'^[-*\d.\s]+'), '').trim())
+        .where((String line) => line.isNotEmpty)
+        .toList(growable: false);
+  }
+
   @override
   Widget build(BuildContext context) {
-    return _page(context, tr(context, 'healthLabsTitle'), tr(context, 'healthLabsSubtitle'), <Widget>[
-      _Segmented(options: <String>[tr(context, 'healthLabsUploadMode'), tr(context, 'healthLabsNumbersMode')], selected: 0),
-      const SizedBox(height: 12),
-      _Card(
-        padding: 12,
-        children: <Widget>[
-          Row(
+    final LabReport? report = _report;
+    return _page(
+      context,
+      tr(context, 'healthLabsTitle'),
+      tr(context, 'healthLabsSubtitle'),
+      <Widget>[
+        _Segmented(
+          options: <String>[
+            tr(context, 'healthLabsUploadMode'),
+            tr(context, 'healthLabsNumbersMode'),
+          ],
+          selected: _mode,
+          onSelected: (int index) => setState(() => _mode = index),
+        ),
+        const SizedBox(height: 12),
+        if (_mode == 0)
+          _Card(
+            padding: 12,
             children: <Widget>[
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: appPalette.tint(appPalette.orange),
-                  borderRadius: BorderRadius.circular(11),
-                ),
-                alignment: Alignment.center,
-                child: Icon(
-                  Icons.picture_as_pdf_rounded,
-                  size: 20,
-                  color: appPalette.orange,
-                ),
-              ),
-              SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      tr(context, 'healthLabsFileName'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: appPalette.text,
-                        fontSize: 13,
+              Row(
+                children: <Widget>[
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: appPalette.tint(appPalette.orange),
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(
+                      Icons.picture_as_pdf_rounded,
+                      size: 20,
+                      color: appPalette.orange,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          _pickedName ?? tr(context, 'healthLabsNoFile'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: appPalette.text,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          tr(context, 'healthLabsPrivacyNote'),
+                          style: TextStyle(
+                            color: appPalette.muted,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: _busy ? null : _pickFile,
+                    style: TextButton.styleFrom(
+                      foregroundColor: appPalette.accent,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      minimumSize: const Size(0, 32),
+                    ),
+                    child: Text(
+                      _pickedName == null
+                          ? tr(context, 'healthLabsPickFile')
+                          : tr(context, 'healthReplace'),
+                      style: const TextStyle(
+                        fontSize: 12,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
-                    SizedBox(height: 3),
-                    Text(
-                      tr(context, 'healthLabsFileMeta'),
-                      style: TextStyle(
-                        color: appPalette.muted,
-                        fontSize: 11,
+                  ),
+                  if (_pickedName != null)
+                    TextButton(
+                      onPressed: _busy
+                          ? null
+                          : () => setState(() {
+                              _pickedName = null;
+                              _pickedBytes = null;
+                            }),
+                      style: TextButton.styleFrom(
+                        foregroundColor: appPalette.red,
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        minimumSize: const Size(0, 32),
+                      ),
+                      child: Text(
+                        tr(context, 'healthRemove'),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ),
-                  ],
-                ),
+                ],
               ),
-              TextButton(
-                onPressed: () {},
-                style: TextButton.styleFrom(
-                  foregroundColor: appPalette.accent,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  minimumSize: const Size(0, 32),
-                ),
-                child: Text(
-                  tr(context, 'healthReplace'),
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
-                ),
+            ],
+          )
+        else
+          _Card(
+            padding: 12,
+            children: <Widget>[
+              _TextField(
+                controller: _values,
+                hint: tr(context, 'healthLabsNumbersHint'),
+                height: 116,
               ),
-              TextButton(
-                onPressed: () {},
-                style: TextButton.styleFrom(
-                  foregroundColor: appPalette.red,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  minimumSize: const Size(0, 32),
-                ),
-                child: Text(
-                  tr(context, 'healthRemove'),
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+            ],
+          ),
+        const SizedBox(height: 12),
+        _PrimaryButton(
+          label: tr(context, 'healthReadResult'),
+          icon: Icons.auto_awesome_rounded,
+          busy: _busy,
+          onPressed: _hasInput ? _read : null,
+        ),
+        const SizedBox(height: 10),
+        _Note(
+          text: tr(context, 'healthLabsPrivacyNote'),
+          icon: Icons.lock_outline_rounded,
+        ),
+        if (_error != null) ...<Widget>[
+          const SizedBox(height: 10),
+          Text(
+            _error!,
+            style: TextStyle(color: appPalette.red, fontSize: 11.5, height: 1.4),
+          ),
+        ],
+        const SizedBox(height: 18),
+        _SectionTitle(tr(context, 'healthSummary')),
+        const SizedBox(height: 10),
+        if (_listState == HealthLoadState.loading)
+          HealthStateCard(state: HealthLoadState.loading)
+        else if (report == null)
+          HealthStateCard(
+            state: HealthLoadState.empty,
+            message: tr(context, 'healthNoResults'),
+          )
+        else
+          _Card(
+            children: <Widget>[
+              Text(
+                _summaryLine(context),
+                style: TextStyle(
+                  color: appPalette.text,
+                  fontSize: 12.5,
+                  height: 1.45,
                 ),
               ),
             ],
           ),
-        ],
-      ),
-      SizedBox(height: 12),
-      _PrimaryButton(label: tr(context, 'healthReadResult'), icon: Icons.auto_awesome_rounded),
-      const SizedBox(height: 10),
-      _Note(
-        text: tr(context, 'healthLabsPrivacyNote'),
-        icon: Icons.lock_outline_rounded,
-      ),
-      SizedBox(height: 18),
-      _SectionTitle(tr(context, 'healthSummary')),
-      const SizedBox(height: 10),
-      _Card(
-        children: <Widget>[
-          Text(
-            _summaryLine(context),
-            style: TextStyle(
-              color: appPalette.text,
-              fontSize: 12.5,
-              height: 1.45,
-            ),
+        const SizedBox(height: 18),
+        _SectionTitle(tr(context, 'healthResults')),
+        const SizedBox(height: 10),
+        if (_listState == HealthLoadState.error)
+          HealthStateCard(state: HealthLoadState.error, onRetry: _read)
+        else if (report == null || report.values.isEmpty)
+          HealthStateCard(
+            state: HealthLoadState.empty,
+            message: tr(context, 'healthNoResults'),
+          )
+        else
+          _Sheet(
+            children: <Widget>[
+              for (final LabValue value in report.values)
+                _Row(
+                  icon: Icons.science_rounded,
+                  color: _statusColor(value.status),
+                  title: '${value.name} · ${value.valueText}',
+                  detail: value.rangeText.isEmpty
+                      ? tr(context, 'healthStatusNormal')
+                      : value.rangeText,
+                  badge: _statusLabel(context, value),
+                  badgeColor: _statusColor(value.status),
+                ),
+            ],
+          ),
+        if (_nextSteps(context).isNotEmpty) ...<Widget>[
+          const SizedBox(height: 18),
+          _SectionTitle(tr(context, 'healthNextSteps')),
+          const SizedBox(height: 10),
+          _Card(
+            children: <Widget>[
+              for (final String step in _nextSteps(context))
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 7),
+                  child: _Bullet(step),
+                ),
+            ],
           ),
         ],
-      ),
-      SizedBox(height: 18),
-      _SectionTitle(tr(context, 'healthResults')),
-      const SizedBox(height: 10),
-      if (state != HealthLoadState.ready)
-        HealthStateCard(state: state, onRetry: () {}, message: state == HealthLoadState.empty
-            ? tr(context, 'healthNoResults')
-            : null)
-      else
-      _Sheet(
-        children: <Widget>[
-          for (final _LabResult result in _demoLabResults)
-            _Row(
-              icon: Icons.science_rounded,
-              color: result.color,
-              title: tr(context, result.titleKey),
-              detail: tr(context, result.detailKey),
-              badge: tr(context, result.statusKey),
-              badgeColor: result.color,
-            ),
-        ],
-      ),
-      SizedBox(height: 18),
-      _SectionTitle(tr(context, 'healthNextSteps')),
-      SizedBox(height: 10),
-      _Card(
-        children: <Widget>[
-          _Bullet(tr(context, 'healthNextStepSugar')),
-          SizedBox(height: 7),
-          _Bullet(tr(context, 'healthNextStepVitaminD')),
-          SizedBox(height: 7),
-          _Bullet(tr(context, 'healthNextStepDoctor')),
-        ],
-      ),
-      SizedBox(height: 10),
-      _Note(text: tr(context, 'healthSafetyNote')),
-    ]);
+        const SizedBox(height: 10),
+        _Note(text: tr(context, 'healthSafetyNote')),
+      ],
+    );
   }
 }
 

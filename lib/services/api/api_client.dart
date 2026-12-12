@@ -72,6 +72,58 @@ class ApiClient {
     bool authenticated = false,
   }) => send('POST', path, body: body, authenticated: authenticated);
 
+  /// Sends a multipart upload (a lab report photo or PDF) with the same auth
+  /// header, timeout and error mapping as every other call.
+  Future<ApiResponse> postMultipart(
+    String path, {
+    required List<int> bytes,
+    required String fileName,
+    Map<String, String> fields = const <String, String>{},
+    bool authenticated = true,
+  }) async {
+    final Uri uri = Uri.parse('${_config.baseUrl}$path');
+    final Map<String, String> headers = <String, String>{
+      'Accept': 'application/json',
+    };
+    if (authenticated) {
+      final String? token = await _readAccessToken?.call();
+      if (token != null && token.isNotEmpty) {
+        headers['Authorization'] = 'Bearer $token';
+      }
+    }
+
+    final http.Response response;
+    try {
+      final http.MultipartRequest request = http.MultipartRequest('POST', uri)
+        ..headers.addAll(headers)
+        ..fields.addAll(fields)
+        ..files.add(
+          http.MultipartFile.fromBytes('file', bytes, filename: fileName),
+        );
+      final http.StreamedResponse streamed = await _http
+          .send(request)
+          .timeout(_config.requestTimeout);
+      response = await http.Response.fromStream(
+        streamed,
+      ).timeout(_config.requestTimeout);
+    } on TimeoutException {
+      throw ApiException.timedOut();
+    } catch (_) {
+      throw ApiException.network();
+    }
+
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      return ApiResponse(
+        statusCode: response.statusCode,
+        body: _decode(response.body),
+      );
+    }
+    throw ApiException.fromResponse(
+      statusCode: response.statusCode,
+      body: response.body,
+    );
+  }
+
   Future<ApiResponse> put(
     String path, {
     Object? body,

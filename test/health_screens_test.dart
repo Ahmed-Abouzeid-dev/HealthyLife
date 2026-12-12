@@ -9,8 +9,10 @@ import 'package:healthylife/screens/health/health_home_screen.dart';
 import 'package:healthylife/screens/health/health_screens.dart';
 import 'package:healthylife/screens/sleep/sleep_home_screen.dart';
 import 'package:healthylife/models/medical_history.dart';
+import 'package:healthylife/models/lab_report.dart';
 import 'package:healthylife/models/medication.dart';
 import 'package:healthylife/models/vitals.dart';
+import 'package:healthylife/services/lab_reading_repository.dart';
 import 'package:healthylife/services/local_blood_pressure_repository.dart';
 import 'package:healthylife/services/local_blood_sugar_repository.dart';
 import 'package:healthylife/services/local_medical_history_repository.dart';
@@ -143,49 +145,103 @@ void main() {
   });
 
   group('lab reading', () {
-    testWidgets('the summary counts match the result rows', (
+    testWidgets('shows the header, the two input modes and the read button', (
       WidgetTester tester,
     ) async {
-      await tester.pumpWidget(_app(LabReadingScreen()));
-
-      // Four results: two normal, one low, one needs follow-up.
-      expect(
-        find.text('4 تحاليل: 2 داخل المدى الطبيعي · 1 منخفض · 1 يحتاج متابعة.'),
-        findsOneWidget,
-      );
-      expect(find.text('يحتاج متابعة'), findsOneWidget);
-      expect(find.text('منخفض'), findsOneWidget);
-      expect(find.text('طبيعي'), findsNWidgets(2));
-      expect(find.text('سكر صائم · 104 ملغ/دسل'), findsOneWidget);
-      expect(find.text('فيتامين د · 22 نانوغرام/مل'), findsOneWidget);
-      expect(find.text('كوليسترول كلي · 172 ملغ/دسل'), findsOneWidget);
-      expect(find.text('هيموغلوبين · 14.2 غ/دسل'), findsOneWidget);
-    });
-
-    testWidgets('shows the header, the two input modes and the next steps', (
-      WidgetTester tester,
-    ) async {
-      await tester.pumpWidget(_app(LabReadingScreen()));
+      await tester.pumpWidget(_app(LabReadingScreen(repository: _FakeLabs())));
+      await tester.pumpAndSettle();
 
       expect(find.text('قراءة التحاليل'), findsOneWidget);
       expect(find.text('ارفع صورة أو اكتب الأرقام'), findsOneWidget);
       expect(find.text('رفع ملف'), findsOneWidget);
       expect(find.text('كتابة الأرقام'), findsOneWidget);
-      expect(find.text('تحاليل-نوفمبر.pdf'), findsOneWidget);
+      expect(find.text('لم يتم اختيار ملف بعد'), findsOneWidget);
       expect(find.text('اقرأ النتيجة'), findsOneWidget);
-      expect(find.text('يُقرأ النص ولا تُحفظ الصورة.'), findsOneWidget);
-      expect(find.text('الخطوات الجاية'), findsOneWidget);
+      expect(find.text('يُقرأ النص ولا تُحفظ الصورة.'), findsWidgets);
     });
 
-    testWidgets('empty state replaces the result sheet', (
+    testWidgets('the read button does nothing until there is input', (
+      WidgetTester tester,
+    ) async {
+      final _FakeLabs labs = _FakeLabs();
+      await tester.pumpWidget(_app(LabReadingScreen(repository: labs)));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('اقرأ النتيجة'));
+      await tester.pumpAndSettle();
+      expect(labs.calls, isEmpty);
+    });
+
+    testWidgets('typed numbers are read and shown with their ranges', (
+      WidgetTester tester,
+    ) async {
+      final _FakeLabs labs = _FakeLabs();
+      await tester.pumpWidget(_app(LabReadingScreen(repository: labs)));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('كتابة الأرقام'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, 'Hemoglobin 11.2');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('اقرأ النتيجة'));
+      await tester.pumpAndSettle();
+
+      expect(labs.calls, <String>['text']);
+      expect(labs.lastText, 'Hemoglobin 11.2');
+      expect(find.textContaining('قرينا قيمتين'), findsOneWidget);
+      expect(find.text('الهيموجلوبين · 11.2 g/dL'), findsOneWidget);
+      expect(find.text('منخفض'), findsOneWidget);
+      expect(find.text('13 - 17'), findsOneWidget);
+      expect(find.textContaining('أعد التحليل'), findsOneWidget);
+    });
+
+    testWidgets('an upload with no readable text asks for the numbers', (
+      WidgetTester tester,
+    ) async {
+      final _FakeLabs labs = _FakeLabs(needsText: true);
+      await tester.pumpWidget(_app(LabReadingScreen(repository: labs)));
+      await tester.pumpAndSettle();
+
+      // Nothing is picked in a test, so the numbers box is where the message
+      // can be reached from: read with text, the fake answers needs_text.
+      await tester.tap(find.text('كتابة الأرقام'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, 'anything');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('اقرأ النتيجة'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('الملف مافيهوش نص مقروء. اكتب الأرقام بدلًا منه.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a failed read offers a retry', (WidgetTester tester) async {
+      final _FakeLabs labs = _FakeLabs(fail: true);
+      await tester.pumpWidget(_app(LabReadingScreen(repository: labs)));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('كتابة الأرقام'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).first, 'x');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('اقرأ النتيجة'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('تعذّر تحميل البيانات.'), findsOneWidget);
+      expect(find.text('حاول مرة أخرى'), findsOneWidget);
+    });
+
+    testWidgets('the empty state replaces the results', (
       WidgetTester tester,
     ) async {
       await tester.pumpWidget(
-        _app(const LabReadingScreen(state: HealthLoadState.empty)),
+        _app(LabReadingScreen(state: HealthLoadState.empty, repository: _FakeLabs())),
       );
 
-      expect(find.text('لم تُقرأ نتيجة بعد.'), findsOneWidget);
-      expect(find.text('سكر صائم · 104 ملغ/دسل'), findsNothing);
+      expect(find.text('لم تُقرأ نتيجة بعد.'), findsWidgets);
+      expect(find.text('الهيموجلوبين · 11.2 g/dL'), findsNothing);
     });
   });
 
@@ -839,4 +895,83 @@ void main() {
       expect(find.textContaining('81.2'), findsOneWidget);
     });
   });
+
+/// Answers a lab read without the network.
+}
+
+class _FakeLabs implements LabReadingRepository {
+  _FakeLabs({this.needsText = false, this.fail = false});
+
+  final bool needsText;
+  final bool fail;
+  final List<String> calls = <String>[];
+  String lastText = '';
+
+  @override
+  Future<LabReport> readText({
+    required String text,
+    required String lang,
+    required String sex,
+  }) async {
+    calls.add('text');
+    lastText = text;
+    if (fail) throw StateError('boom');
+    if (needsText) {
+      return const LabReport(
+        status: 'needs_text',
+        source: 'image',
+        values: <LabValue>[],
+        readCount: 0,
+        outOfRangeCount: 0,
+      );
+    }
+    return _report();
+  }
+
+  @override
+  Future<LabReport> readFile({
+    required List<int> bytes,
+    required String fileName,
+    required String lang,
+    required String sex,
+  }) async {
+    calls.add('file');
+    if (fail) throw StateError('boom');
+    return _report();
+  }
+
+  static LabReport _report() => const LabReport(
+    status: 'ok',
+    source: 'text',
+    readCount: 2,
+    outOfRangeCount: 1,
+    summaryAr: 'قرينا قيمتين من التحليل، واحدة أقل من المدى.',
+    summaryEn: 'We read 2 values, one below the range.',
+    nextStepsAr: 'أعد التحليل صائمًا\nراجع الطبيب',
+    nextStepsEn: 'Repeat the test fasting\nSee your doctor',
+    values: <LabValue>[
+      LabValue(
+        id: 'hemoglobin',
+        nameEn: 'Hemoglobin',
+        nameAr: 'الهيموجلوبين',
+        value: '11.2',
+        unit: 'g/dL',
+        rangeText: '13 - 17',
+        status: 'low',
+        labelAr: 'منخفض',
+        labelEn: 'Low',
+      ),
+      LabValue(
+        id: 'glucose_fasting',
+        nameEn: 'Fasting glucose',
+        nameAr: 'سكر صائم',
+        value: '96',
+        unit: 'mg/dL',
+        rangeText: '70 - 99',
+        status: 'normal',
+        labelAr: 'طبيعي',
+        labelEn: 'Normal',
+      ),
+    ],
+  );
 }
