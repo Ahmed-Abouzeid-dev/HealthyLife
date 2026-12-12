@@ -473,6 +473,33 @@ const Map<String, List<String>> appStringsAD = <String, List<String>>{
   ],
   'barcode': ['Barcode', 'الباركود'],
   'barcodeNumber': ['Barcode number', 'رقم الباركود'],
+  'lookUpThisBarcode': ['Look this barcode up', 'ابحث عن هذا الباركود'],
+  'barcodeLookingUp': ['Looking the product up...', 'جارٍ البحث عن المنتج...'],
+  'barcodeNotFound': [
+    'This barcode is not in the product database. Type the nutrition from the pack instead, or add the calories by hand.',
+    'هذا الباركود غير موجود في قاعدة بيانات المنتجات. اكتب القيم من العلبة، أو أضف السعرات يدوياً.',
+  ],
+  'barcodeNotValidScanAgain': [
+    'These digits are not a valid barcode. Scan again or check the number.',
+    'هذه الأرقام ليست باركود صحيحاً. امسح مرة أخرى أو راجع الرقم.',
+  ],
+  'barcodeLookupUnavailableNow': [
+    'The product database did not answer. Try again in a moment.',
+    'قاعدة بيانات المنتجات لم تستجب. أعد المحاولة بعد قليل.',
+  ],
+  'barcodeProduct': ['Product', 'منتج'],
+  'barcodePortionLine': ['{0} g · {1} kcal', '{0} جم · {1} سعرة'],
+  'barcodeMacrosLine': [
+    'Protein {0} g · Carbs {1} g · Fat {2} g',
+    'بروتين {0} جم · كربوهيدرات {1} جم · دهون {2} جم',
+  ],
+  'barcodeLabelIncomplete': [
+    'The label is missing some values, so parts of these numbers are zero.',
+    'العلبة ناقصة بعض القيم، فأجزاء من هذه الأرقام صفر.',
+  ],
+  'barcodeSourceLine': ['Values from {0}', 'القيم من {0}'],
+  'addThisToTheMeal': ['Add this to the meal', 'أضف هذا إلى الوجبة'],
+
   'barcodeLookupUnavailable': [
     'Barcode lookup is not connected yet. You can enter the calories by hand.',
     'قراءة الباركود غير متصلة بعد. يمكنك إدخال السعرات يدويًا.',
