@@ -16,6 +16,10 @@ abstract final class ApiRoutes {
   static const String forgotPassword = '/api/Auth/forgot-password';
   static const String verifyOtp = '/api/Auth/verify-otp';
   static const String resetPassword = '/api/Auth/reset-password';
+  static const String refresh = '/api/Auth/refresh';
+  static const String logout = '/api/Auth/logout';
+  static const String changePassword = '/api/Auth/change-password';
+  static const String account = '/api/Auth/account';
 
   // Cardio is written per session only: POST /api/Cardio creates one,
   // PUT/DELETE /api/Cardio/{id} replace and remove one. The day total below is

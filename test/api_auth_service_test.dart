@@ -412,21 +412,10 @@ void main() {
     expect(result.message, 'رمز التحقق غير صحيح أو انتهت صلاحيته');
   });
 
-  test('changing the password is refused: the API has no endpoint for it', () async {
-    final ApiAuthService service = _service(_FakeApi());
-
-    expect(
-      await service.changePassword(
-        currentPassword: 'Secret123!',
-        newPassword: 'NewSecret123!',
-      ),
-      isFalse,
-    );
-  });
-
-  test('a wrong password never wipes the device', () async {
+  test('changing the password goes to the server', () async {
     final _FakeApi api = _FakeApi(<String, http.Response>{
       'POST /api/Auth/login': _signInAnswer(),
+      'POST /api/Auth/change-password': http.Response('', 200),
     });
     final ApiAuthService service = _service(api);
     await service.signIn(
@@ -435,12 +424,82 @@ void main() {
       rememberMe: true,
     );
 
-    api.responses['POST /api/Auth/login'] = _json(<String, Object?>{
-      'succeeded': false,
-      'message': 'حدث خطأ اثناء معالجة الطلب',
-      'error': <String>['البريد الإلكتروني أو كلمة السر غير صحيحة'],
-      'data': null,
-    }, status: 400);
+    final bool changed = await service.changePassword(
+      currentPassword: 'Secret123!',
+      newPassword: 'NewSecret123!',
+    );
+
+    expect(changed, isTrue);
+    expect(api.last.url.path, '/api/Auth/change-password');
+    expect(api.lastBody, <String, Object?>{
+      'currentPassword': 'Secret123!',
+      'newPassword': 'NewSecret123!',
+      'confirmNewPassword': 'NewSecret123!',
+    });
+  });
+
+  test('a password the server refuses is reported as a failure', () async {
+    final _FakeApi api = _FakeApi(<String, http.Response>{
+      'POST /api/Auth/login': _signInAnswer(),
+      'POST /api/Auth/change-password': _json(<String, Object?>{
+        'succeeded': false,
+        'message': 'كلمة السر الحالية غير صحيحة',
+      }, status: 400),
+    });
+    final ApiAuthService service = _service(api);
+    await service.signIn(
+      email: 'a@b.com',
+      password: 'Secret123!',
+      rememberMe: true,
+    );
+
+    expect(
+      await service.changePassword(
+        currentPassword: 'wrong',
+        newPassword: 'NewSecret123!',
+      ),
+      isFalse,
+    );
+  });
+
+  test('the account is deleted on the server, then the device is wiped', () async {
+    final _FakeApi api = _FakeApi(<String, http.Response>{
+      'POST /api/Auth/login': _signInAnswer(),
+      'DELETE /api/Auth/account': http.Response('', 204),
+    });
+    final ApiAuthService service = _service(api);
+    await service.signIn(
+      email: 'a@b.com',
+      password: 'Secret123!',
+      rememberMe: true,
+    );
+
+    final bool deleted = await service.deleteCurrentAccount(
+      password: 'Secret123!',
+    );
+
+    expect(deleted, isTrue);
+    expect(api.last.url.path, '/api/Auth/account');
+    expect(api.last.method, 'DELETE');
+    expect(api.lastBody, <String, Object?>{'password': 'Secret123!'});
+    expect(service.currentAccount, isNull);
+    expect(await _store.read(ApiTokenStore.storageKey), isNull);
+  });
+
+  test('a wrong password never wipes the device', () async {
+    final _FakeApi api = _FakeApi(<String, http.Response>{
+      'POST /api/Auth/login': _signInAnswer(),
+      'DELETE /api/Auth/account': _json(<String, Object?>{
+        'succeeded': false,
+        'message': 'كلمة السر غير صحيحة',
+      }, status: 400),
+    });
+    final ApiAuthService service = _service(api);
+    await service.signIn(
+      email: 'a@b.com',
+      password: 'Secret123!',
+      rememberMe: true,
+    );
 
     final bool deleted = await service.deleteCurrentAccount(
       password: 'wrong',
@@ -449,6 +508,49 @@ void main() {
     expect(deleted, isFalse);
     expect(service.currentAccount, isNotNull);
     expect(await _store.read(ApiTokenStore.storageKey), isNotNull);
+  });
+
+  test('signing out revokes the refresh token on the server', () async {
+    final _FakeApi api = _FakeApi(<String, http.Response>{
+      'POST /api/Auth/login': _signInAnswer(),
+      'POST /api/Auth/logout': http.Response('', 204),
+    });
+    final ApiAuthService service = _service(api);
+    await service.signIn(
+      email: 'a@b.com',
+      password: 'Secret123!',
+      rememberMe: true,
+    );
+    final String? rawBefore = await _store.read(ApiTokenStore.storageKey);
+    final ApiTokens? before = ApiTokens.fromJson(
+      jsonDecode(rawBefore!) as Object?,
+    );
+
+    await service.signOut();
+
+    expect(api.last.url.path, '/api/Auth/logout');
+    expect(api.lastBody, <String, Object?>{
+      'refreshToken': before!.refreshToken,
+    });
+    expect(await _store.read(ApiTokenStore.storageKey), isNull);
+  });
+
+  test('a sign-out the server cannot hear still signs out here', () async {
+    final _FakeApi api = _FakeApi(<String, http.Response>{
+      'POST /api/Auth/login': _signInAnswer(),
+      'POST /api/Auth/logout': http.Response('boom', 500),
+    });
+    final ApiAuthService service = _service(api);
+    await service.signIn(
+      email: 'a@b.com',
+      password: 'Secret123!',
+      rememberMe: true,
+    );
+
+    await service.signOut();
+
+    expect(service.currentAccount, isNull);
+    expect(await _store.read(ApiTokenStore.storageKey), isNull);
   });
 
   test('the app is told it is connected to a real account service', () {
