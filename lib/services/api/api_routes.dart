@@ -52,6 +52,7 @@ abstract final class ApiRoutes {
   static const String vitalsAnalyze = '/api/ai/v1/vitals/analyze';
   static const String medicineGuide = '/api/ai/v1/medicines/guide';
   static const String medicineNeeds = '/api/ai/v1/medicines/needs';
+  static const String dailyPlan = '/api/ai/v1/daily-plan';
   static const String barcodeLookup = '/api/ai/v1/barcode/lookup';
   static const String chat = '/api/ai/v1/chat';
   static const String chatWelcome = '/api/ai/v1/chat/welcome';
