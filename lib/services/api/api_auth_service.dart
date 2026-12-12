@@ -8,6 +8,8 @@ import '../profile_photo_store.dart';
 import '../reminders/reminder_coordinator.dart';
 import '../reminders/reminder_scheduler.dart';
 import '../storage/secure_store.dart';
+import '../auth/device_google_sign_in_gateway.dart';
+import '../auth/google_sign_in_gateway.dart';
 import 'api_action_result.dart';
 import 'api_client.dart';
 import 'api_config.dart';
@@ -45,7 +47,9 @@ class ApiAuthService implements AuthService {
     ApiTokenStore? tokens,
     LocalAccountUpgrade? upgrade,
     DateTime Function()? clock,
+    GoogleSignInGateway? googleGateway,
   }) : _tokens = tokens ?? ApiTokenStore.shared,
+       _google = googleGateway ?? DeviceGoogleSignInGateway(),
        _upgrade = upgrade ?? LocalAccountUpgrade.instance,
        _clock = clock ?? DateTime.now {
     _client =
@@ -73,6 +77,7 @@ class ApiAuthService implements AuthService {
   static const String _pauseKey = 'healthylife.auth.pause_until.v1';
 
   final ApiTokenStore _tokens;
+  final GoogleSignInGateway _google;
   final LocalAccountUpgrade _upgrade;
   final DateTime Function() _clock;
   late final ApiClient _client;
@@ -166,6 +171,62 @@ class ApiAuthService implements AuthService {
       await store.delete(_sessionKey);
       lastSessionIssue = 'unreadable';
       return null;
+    }
+  }
+
+  /// Signs in with the Google account the user picks on the device.
+  ///
+  /// The token Google returns is sent to `POST /api/Auth/google-login`, and a
+  /// 200 with an access token starts the session exactly like the email
+  /// sign-in does: tokens in [SecureStore], the account scoped, the data
+  /// pulled.
+  @override
+  Future<AuthResult> signInWithGoogle({required bool rememberMe}) async {
+    final GoogleTokenResult token = await _google.idToken();
+    switch (token) {
+      case GoogleTokenCancelled():
+        return const AuthResult(ok: false, error: AuthError.googleCancelled);
+      case GoogleTokenUnavailable(:final String description):
+        AppLog.warn(
+          'lib/services/api/api_auth_service.dart google',
+          description,
+        );
+        return const AuthResult(ok: false, error: AuthError.googleUnavailable);
+      case GoogleTokenSuccess(:final String idToken):
+        try {
+          final ApiResponse response = await _client.post(
+            ApiRoutes.googleLogin,
+            body: <String, String>{'idToken': idToken},
+          );
+          final _ApiSession? session = _sessionFrom(
+            response.json,
+            email: '',
+          );
+          if (session == null) {
+            AppLog.warn(
+              'lib/services/api/api_auth_service.dart',
+              'google sign-in answered without an access token',
+            );
+            return const AuthResult(
+              ok: false,
+              error: AuthError.googleUnavailable,
+            );
+          }
+          await _startSession(session, rememberMe: rememberMe);
+          return AuthResult(ok: true, account: session.account);
+        } on ApiException catch (error) {
+          return AuthResult(
+            ok: false,
+            error: AuthError.googleUnavailable,
+            message: error.message,
+          );
+        } catch (error) {
+          AppLog.warn('lib/services/api/api_auth_service.dart', error);
+          return const AuthResult(
+            ok: false,
+            error: AuthError.googleUnavailable,
+          );
+        }
     }
   }
 

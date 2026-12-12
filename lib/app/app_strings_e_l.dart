@@ -31,6 +31,14 @@ const Map<String, List<String>> appStringsEL = <String, List<String>>{
     'Enter a valid positive number.',
     'أدخل رقمًا موجبًا صحيحًا.',
   ],
+  'googleNotConfigured': [
+    'Google sign-in is not set up in this build yet.',
+    'تسجيل الدخول باستخدام Google غير مُهيّأ في هذا الإصدار بعد.',
+  ],
+  'googleFailed': [
+    'Google sign-in did not work. Try again, or sign in with your email.',
+    'تعذّر تسجيل الدخول باستخدام Google. حاول مرة أخرى أو استخدم بريدك.',
+  ],
   'googleNotConnected': [
     'Google sign-in is not available yet.',
     'تسجيل الدخول باستخدام Google غير متاح بعد.',

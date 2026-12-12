@@ -75,6 +75,13 @@ enum AuthError {
   /// Too many wrong attempts in a row: the sign-in is paused for a moment.
   tooManyAttempts,
 
+  /// The user closed the Google sheet without choosing an account.
+  googleCancelled,
+
+  /// Google sign-in could not run: not configured, no Play Services, or the
+  /// backend refused the token.
+  googleUnavailable,
+
   /// The account was created on the server but is not usable until the code
   /// the API emailed is confirmed with
   /// [AuthService.verifyRegistrationOtp]. The sign-up screen opens the code
@@ -180,6 +187,14 @@ abstract class AuthService {
     required String newPassword,
   });
 
+  /// Signs in with a Google account.
+  ///
+  /// The device-only account service has no Google account behind it, so the
+  /// default answer is a plain failure. The screen only offers the button when
+  /// a server account service is connected.
+  Future<AuthResult> signInWithGoogle({required bool rememberMe}) async =>
+      const AuthResult(ok: false, error: AuthError.unknown);
+
   /// Sends a password-reset code to [email].
   ///
   /// A service that keeps accounts on the device has no reset by email, so the
@@ -214,6 +229,10 @@ abstract class AuthService {
 /// they are read.
 class LocalAuthService implements AuthService {
   LocalAuthService({this.iterations = PasswordHasher.defaultIterations});
+
+  @override
+  Future<AuthResult> signInWithGoogle({required bool rememberMe}) async =>
+      const AuthResult(ok: false, error: AuthError.googleUnavailable);
 
   // Accounts on the device have no email to send a code to, so the three reset
   // steps answer a plain failure. The screen only offers the reset flow when a

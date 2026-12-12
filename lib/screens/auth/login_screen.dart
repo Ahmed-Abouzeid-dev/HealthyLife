@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app/app_strings.dart';
 import '../../app/app_theme.dart';
 import '../../services/app_feedback.dart';
+import '../../services/auth/google_sign_in_config.dart';
 import '../../services/auth_service.dart';
 import '../../services/profile_store.dart';
 import '../../widgets/app_widgets.dart';
@@ -115,6 +116,50 @@ class _LoginScreenState extends State<LoginScreen> {
       AppLog.warn('sign in', error);
       if (mounted) {
         setState(() => _errorMessage = tr(context, 'signInFailed'));
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  /// Signs in with a Google account and opens the app the same way the email
+  /// sign-in does.
+  Future<void> _signInWithGoogle() async {
+    if (!isGoogleSignInConfigured) {
+      showAppMessage(context, tr(context, 'googleNotConfigured'));
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _errorMessage = null;
+      _isLoading = true;
+    });
+    try {
+      final AuthResult result = await AuthService.instance.signInWithGoogle(
+        rememberMe: _rememberMe,
+      );
+      if (!mounted) return;
+      if (!result.ok) {
+        // Closing the Google sheet is not an error worth a red line.
+        if (result.error == AuthError.googleCancelled) return;
+        setState(() {
+          _errorMessage = result.message ?? tr(context, 'googleFailed');
+        });
+        return;
+      }
+      final bool profileComplete = await ProfileStore.isComplete();
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => profileComplete
+              ? const HomeScreen()
+              : const PersonalInformationScreen(),
+        ),
+      );
+    } catch (error) {
+      AppLog.warn('google sign in', error);
+      if (mounted) {
+        setState(() => _errorMessage = tr(context, 'googleFailed'));
       }
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -246,8 +291,7 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               const SizedBox(height: 19),
               OutlinedButton.icon(
-                onPressed: () =>
-                    showAppMessage(context, tr(context, 'googleNotConnected')),
+                onPressed: _isLoading ? null : _signInWithGoogle,
                 icon: const Text(
                   'G',
                   style: TextStyle(
