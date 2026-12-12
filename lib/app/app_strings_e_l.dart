@@ -423,6 +423,23 @@ const Map<String, List<String>> appStringsEL = <String, List<String>>{
   'healthWeightKgLabel': ['Weight (kg)', 'الوزن (كجم)'],
   'healthSaveMeasurement': ['Save measurement', 'حفظ القياس'],
   'healthReadTrend': ['Read trend', 'اقرأ الاتجاه'],
+  'healthVitalsTitle': ['Reading interpretation', 'تفسير القراءة'],
+  'healthVitalsLoading': ['Reading your measurement...', 'جارٍ تفسير القياس...'],
+  'healthVitalsFailed': [
+    'Could not interpret this reading. It is saved and nothing else changed.',
+    'تعذّر تفسير هذا القياس. القياس محفوظ ولم يتغير شيء آخر.',
+  ],
+  'healthVitalsRetry': ['Try again', 'إعادة المحاولة'],
+  'healthVitalsAdvice': ['What the reading suggests', 'ما يوضحه القياس'],
+  'healthVitalsDoctorNow': [
+    'This reading needs a doctor now. Please seek medical care.',
+    'هذا القياس يستدعي مراجعة طبيب الآن. يرجى التوجه للرعاية الطبية.',
+  ],
+  'healthVitalsTapHint': [
+    'Tap any reading to see what it means.',
+    'اضغط على أي قياس لمعرفة تفسيره.',
+  ],
+
   'healthLastMeasurements': ['Last measurements', 'آخر القياسات'],
   'healthNoMeasurements': ['No measurements logged yet.', 'لا توجد قياسات مسجلة بعد.'],
   'healthDemoPenicillin': ['Penicillin', 'البنسلين'],

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
@@ -9,6 +10,7 @@ import '../../models/medical_history.dart';
 import '../../models/lab_report.dart';
 import '../../models/medication.dart';
 import '../../models/vitals.dart';
+import '../../models/vitals_assessment.dart';
 import '../../models/weight_entry.dart';
 import '../../services/app_feedback.dart';
 import '../../services/blood_pressure_repository.dart';
@@ -20,6 +22,7 @@ import '../../services/medication_repository.dart';
 import '../../services/profile_data_store.dart';
 import '../../services/reminders/reminder_coordinator.dart';
 import '../../services/repositories.dart';
+import '../../services/vitals_analyzer.dart';
 import '../../services/weight_repository.dart';
 import '../../widgets/app_page_header.dart';
 import '../common/app_dialogs.dart';
@@ -1150,6 +1153,7 @@ class _MeasurementItem {
     required this.at,
     this.badge,
     this.badgeColor,
+    this.reading,
   });
 
   final IconData icon;
@@ -1159,6 +1163,9 @@ class _MeasurementItem {
   final DateTime at;
   final String? badge;
   final Color? badgeColor;
+
+  /// What to send to the analyzer when the row is tapped.
+  final VitalReadingInput? reading;
 }
 
 class MeasurementsScreen extends StatefulWidget {
@@ -1168,6 +1175,7 @@ class MeasurementsScreen extends StatefulWidget {
     this.pressureRepository,
     this.sugarRepository,
     this.weightRepository,
+    this.analyzer,
   });
 
   /// Forces a load state instead of reading the stores. The tests use it to
@@ -1176,6 +1184,9 @@ class MeasurementsScreen extends StatefulWidget {
   final BloodPressureRepository? pressureRepository;
   final BloodSugarRepository? sugarRepository;
   final WeightRepository? weightRepository;
+
+  /// The analyzer the tests hand in; the app builds the server one.
+  final VitalsAnalyzer? analyzer;
 
   @override
   State<MeasurementsScreen> createState() => _MeasurementsScreenState();
@@ -1188,11 +1199,19 @@ class _MeasurementsScreenState extends State<MeasurementsScreen> {
       widget.sugarRepository ?? createBloodSugarRepository();
   late final WeightRepository _weight =
       widget.weightRepository ?? createWeightRepository();
+  late final VitalsAnalyzer _analyzer =
+      widget.analyzer ?? createVitalsAnalyzer();
 
   late HealthLoadState _listState = widget.state;
   List<BloodPressureReading> _pressures = <BloodPressureReading>[];
   List<BloodSugarReading> _sugars = <BloodSugarReading>[];
   List<WeightEntry> _weights = <WeightEntry>[];
+
+  /// The reading the analyzer answered about, and its answer.
+  VitalReadingInput? _asked;
+  VitalsAssessment? _assessment;
+  bool _analyzing = false;
+  bool _analyzeFailed = false;
 
   int _type = 0;
   DateTime _measuredAt = DateTime.now();
@@ -1411,6 +1430,11 @@ class _MeasurementsScreenState extends State<MeasurementsScreen> {
           at: reading.measuredAt,
           badge: badge.$1,
           badgeColor: badge.$2,
+          reading: VitalReadingInput.pressure(
+            date: reading.measuredAt,
+            systolic: reading.systolic,
+            diastolic: reading.diastolic,
+          ),
         ),
       );
     }
@@ -1428,6 +1452,15 @@ class _MeasurementsScreenState extends State<MeasurementsScreen> {
           at: reading.measuredAt,
           badge: badge.$1,
           badgeColor: badge.$2,
+          reading: VitalReadingInput.sugar(
+            date: reading.measuredAt,
+            value: reading.value,
+            context: switch (reading.context) {
+              BloodSugarContext.fasting => 'fasting',
+              BloodSugarContext.afterMeal => 'after_meal',
+              BloodSugarContext.random => 'random',
+            },
+          ),
         ),
       );
     }
@@ -1441,6 +1474,10 @@ class _MeasurementsScreenState extends State<MeasurementsScreen> {
           ]),
           detail: _when(entry.recordedAt),
           at: entry.recordedAt,
+          reading: VitalReadingInput.weight(
+            date: entry.recordedAt,
+            value: entry.weightKg,
+          ),
         ),
       );
     }
@@ -1468,7 +1505,67 @@ class _MeasurementsScreenState extends State<MeasurementsScreen> {
     );
   }
 
+  String get _lang =>
+      Localizations.localeOf(context).languageCode == 'ar' ? 'ar' : 'en';
+
+  /// Asks the analyzer about one reading. A failure only drops the cards: the
+  /// reading is already saved and the screen keeps working.
+  Future<void> _interpret(VitalReadingInput reading) async {
+    await _analyze(<VitalReadingInput>[reading], asked: reading);
+  }
+
+  /// The "read trend" button sends the recent history instead of one reading.
+  Future<void> _interpretTrend() async {
+    final List<VitalReadingInput> readings = _items()
+        .map((_MeasurementItem item) => item.reading)
+        .whereType<VitalReadingInput>()
+        .toList(growable: false);
+    if (readings.isEmpty) return;
+    await _analyze(readings, asked: null);
+  }
+
+  Future<void> _analyze(
+    List<VitalReadingInput> readings, {
+    required VitalReadingInput? asked,
+  }) async {
+    setState(() {
+      _analyzing = true;
+      _analyzeFailed = false;
+      _assessment = null;
+      _asked = asked;
+    });
+    int? heightCm;
+    try {
+      final profile = await ProfileDataStore.load();
+      final double? height = profile.heightCm;
+      if (height != null && height > 0) heightCm = height.round();
+    } catch (_) {
+      heightCm = null;
+    }
+    try {
+      final VitalsAssessment assessment = await _analyzer.analyze(
+        readings: readings,
+        lang: _lang,
+        heightCm: heightCm,
+      );
+      if (!mounted) return;
+      setState(() {
+        _analyzing = false;
+        _assessment = assessment;
+        _analyzeFailed = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _analyzing = false;
+        _assessment = null;
+        _analyzeFailed = true;
+      });
+    }
+  }
+
   void _showTrend() {
+    unawaited(_interpretTrend());
     final List<BloodPressureReading> pressures = _pressures
         .take(7)
         .toList(growable: false);
@@ -1725,12 +1822,220 @@ class _MeasurementsScreenState extends State<MeasurementsScreen> {
                 detail: item.detail,
                 badge: item.badge,
                 badgeColor: item.badgeColor,
+                onTap: item.reading == null
+                    ? null
+                    : () => unawaited(_interpret(item.reading!)),
               ),
           ],
         ),
+      if (_listState == HealthLoadState.ready && _items().isNotEmpty)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(
+            tr(context, 'healthVitalsTapHint'),
+            style: TextStyle(color: appPalette.muted, fontSize: 12),
+          ),
+        ),
+      if (_analyzing || _assessment != null || _analyzeFailed) ...<Widget>[
+        const SizedBox(height: 14),
+        _VitalsCard(
+          analyzing: _analyzing,
+          failed: _analyzeFailed,
+          assessment: _assessment,
+          onRetry: _asked == null
+              ? () => unawaited(_interpretTrend())
+              : () => unawaited(_interpret(_asked!)),
+        ),
+      ],
       SizedBox(height: 14),
       _Note(text: tr(context, 'healthSafetyNote')),
     ]);
+  }
+}
+
+/// What the analyzer said about a reading: category, advice, and a warning
+/// when the reading needs a doctor now.
+class _VitalsCard extends StatelessWidget {
+  const _VitalsCard({
+    required this.analyzing,
+    required this.failed,
+    required this.assessment,
+    required this.onRetry,
+  });
+
+  final bool analyzing;
+  final bool failed;
+  final VitalsAssessment? assessment;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool arabic =
+        Localizations.localeOf(context).languageCode == 'ar';
+    final VitalsAssessment? data = assessment;
+    final String headline = arabic ? (data?.headlineAr ?? '') : (data?.headlineEn ?? '');
+    final List<String> attention = arabic
+        ? (data?.attentionAr ?? const <String>[])
+        : (data?.attentionEn ?? const <String>[]);
+    final String category = arabic
+        ? (data?.categoryAr ?? '')
+        : (data?.categoryEn ?? '');
+    final String summary = arabic
+        ? (data?.summaryAr ?? '')
+        : (data?.summaryEn ?? '');
+    final Color severityColor = switch (data?.severity) {
+      'high' || 'severe' || 'critical' => appPalette.red,
+      'medium' || 'moderate' || 'watch' => appPalette.warning,
+      _ => appPalette.green,
+    };
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: appPalette.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: appPalette.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Icon(Icons.auto_awesome_rounded, size: 18, color: appPalette.primary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  tr(context, 'healthVitalsTitle'),
+                  style: TextStyle(
+                    color: appPalette.text,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              if (data != null && category.isNotEmpty)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: appPalette.tint(severityColor),
+                    borderRadius: BorderRadius.circular(9),
+                  ),
+                  child: Text(
+                    category,
+                    style: TextStyle(
+                      color: severityColor,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (analyzing)
+            Row(
+              children: <Widget>[
+                const SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    tr(context, 'healthVitalsLoading'),
+                    style: TextStyle(color: appPalette.muted, fontSize: 13),
+                  ),
+                ),
+              ],
+            )
+          else if (failed)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  tr(context, 'healthVitalsFailed'),
+                  style: TextStyle(color: appPalette.muted, fontSize: 13, height: 1.5),
+                ),
+                const SizedBox(height: 8),
+                _GhostButton(
+                  label: tr(context, 'healthVitalsRetry'),
+                  icon: Icons.refresh_rounded,
+                  onPressed: onRetry,
+                ),
+              ],
+            )
+          else if (data != null) ...<Widget>[
+            if (headline.isNotEmpty)
+              Text(
+                headline,
+                style: TextStyle(
+                  color: appPalette.text,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  height: 1.5,
+                ),
+              ),
+            if (summary.isNotEmpty) ...<Widget>[
+              const SizedBox(height: 6),
+              Text(
+                summary,
+                style: TextStyle(color: appPalette.muted, fontSize: 13, height: 1.6),
+              ),
+            ],
+            if (attention.isNotEmpty) ...<Widget>[
+              const SizedBox(height: 10),
+              Text(
+                tr(context, 'healthVitalsAdvice'),
+                style: TextStyle(
+                  color: appPalette.text,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 6),
+              for (final String line in attention)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 5),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6, right: 6, left: 2),
+                        child: Container(
+                          width: 5,
+                          height: 5,
+                          decoration: BoxDecoration(
+                            color: appPalette.primary,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: Text(
+                          line,
+                          style: TextStyle(
+                            color: appPalette.text,
+                            fontSize: 13,
+                            height: 1.6,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+            if (data.needsDoctorNow) ...<Widget>[
+              const SizedBox(height: 10),
+              _Note(
+                text: tr(context, 'healthVitalsDoctorNow'),
+                icon: Icons.warning_amber_rounded,
+              ),
+            ],
+          ],
+        ],
+      ),
+    );
   }
 }
 
