@@ -364,6 +364,11 @@ const Map<String, List<String>> appStringsEL = <String, List<String>>{
     'Hello! I am your coach in Healthy Life. Ask me about food, training or your day.',
     'أهلاً! أنا مدربك في Healthy Life. اسألني عن الأكل أو التمرين أو يومك.',
   ],
+  'dailyPlanMissingProfile': [
+    'Fill in your weight and height in the profile first, so the plan is built on your own numbers.',
+    'كمّل وزنك وطولك في البروفايل أولاً، لتُبنى الخطة على أرقامك أنت.',
+  ],
+  'dailyPlanOpenProfile': ['Open the profile', 'افتح البروفايل'],
   'dailyPlanTitle': ['Today plan', 'خطة اليوم'],
   'dailyPlanSubtitle': ['What is left, and what fits', 'الفاضل، واللي يناسبك'],
   'dailyPlanFailed': [

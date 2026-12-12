@@ -14,6 +14,13 @@ import '../../services/profile_data_store.dart';
 import '../../services/repositories.dart';
 import '../../services/water_repository.dart';
 import '../../widgets/app_page_header.dart';
+import '../profile/personal_information_screen.dart';
+
+/// The profile is not filled enough to plan anything. Guessing a weight here
+/// would put a calorie target on a number nobody entered.
+class _MissingProfile implements Exception {
+  const _MissingProfile();
+}
 
 /// Today's plan: what is left against the target, and one dish that fits.
 ///
@@ -50,6 +57,7 @@ class _DailyPlanScreenState extends State<DailyPlanScreen> {
 
   DailyPlan? _plan;
   bool _loading = true;
+  bool _missingProfile = false;
   String _error = '';
 
   bool get _isArabic =>
@@ -89,26 +97,35 @@ class _DailyPlanScreenState extends State<DailyPlanScreen> {
     }
     final int? goalMl = await _water.getDailyGoalMlFor(today);
 
-    int age = 30;
     final DateTime? born = DateTime.tryParse(profile.dateOfBirth.trim());
-    if (born != null) {
-      age = today.year - born.year;
-      if (today.month < born.month ||
-          (today.month == born.month && today.day < born.day)) {
-        age -= 1;
-      }
-      if (age < 14) age = 14;
-      if (age > 100) age = 100;
+    final double? weight = profile.currentWeightKg;
+    final double? height = profile.heightCm;
+    final String? gender = profile.gender?.trim().toLowerCase();
+    if (weight == null ||
+        weight <= 0 ||
+        height == null ||
+        height <= 0 ||
+        born == null ||
+        (gender != 'male' && gender != 'female')) {
+      // No invented numbers: a plan built on a guessed weight is a calorie
+      // target the person never asked for.
+      throw const _MissingProfile();
     }
+    int age = today.year - born.year;
+    if (today.month < born.month ||
+        (today.month == born.month && today.day < born.day)) {
+      age -= 1;
+    }
+    if (age < 14 || age > 100) throw const _MissingProfile();
 
     return DailyPlanInput(
-      // The service needs a weight and a height; the profile asks for them
-      // before the app is used, so these two fallbacks only cover a half
-      // filled record.
-      weightKg: profile.currentWeightKg ?? 70,
-      heightCm: profile.heightCm ?? 170,
+      weightKg: weight,
+      heightCm: height,
       ageYears: age,
-      sex: profile.gender?.toLowerCase() == 'female' ? 'female' : 'male',
+      sex: gender!,
+      // The activity level and the goal have defaults on the service, so a
+      // missing one is not a reason to stop; they are the person's own picks
+      // when they are there.
       activityLevel: switch (profile.activityLevel?.toLowerCase()) {
         'low' => 'light',
         'high' => 'active',
@@ -136,6 +153,7 @@ class _DailyPlanScreenState extends State<DailyPlanScreen> {
     setState(() {
       _loading = true;
       _error = '';
+      _missingProfile = false;
     });
     try {
       final DailyPlan plan = await _repository.plan(await _input());
@@ -144,6 +162,12 @@ class _DailyPlanScreenState extends State<DailyPlanScreen> {
         _loading = false;
         _plan = plan;
       });
+    } on _MissingProfile {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _missingProfile = true;
+      });
     } catch (error) {
       if (!mounted) return;
       setState(() {
@@ -151,6 +175,16 @@ class _DailyPlanScreenState extends State<DailyPlanScreen> {
         _error = _messageFor(error);
       });
     }
+  }
+
+  Future<void> _openProfile() async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => const PersonalInformationScreen(),
+      ),
+    );
+    if (!mounted) return;
+    await _load();
   }
 
   String _messageFor(Object error) {
@@ -189,6 +223,33 @@ class _DailyPlanScreenState extends State<DailyPlanScreen> {
                     color: appPalette.accent,
                   ),
                 ),
+              )
+            : _missingProfile
+            ? ListView(
+                padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 14, 24),
+                children: <Widget>[
+                  _card(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          tr(context, 'dailyPlanMissingProfile'),
+                          style: TextStyle(
+                            color: appPalette.text,
+                            fontSize: 13,
+                            height: 1.6,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        TextButton.icon(
+                          onPressed: _openProfile,
+                          icon: const Icon(Icons.person_outline_rounded, size: 18),
+                          label: Text(tr(context, 'dailyPlanOpenProfile')),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               )
             : _error.isNotEmpty
             ? ListView(

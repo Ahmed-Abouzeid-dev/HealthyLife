@@ -16,6 +16,7 @@ import 'package:healthylife/services/api/api_config.dart';
 import 'package:healthylife/services/api/api_daily_plan_repository.dart';
 import 'package:healthylife/services/daily_plan_repository.dart';
 import 'package:healthylife/services/nutrition_repository.dart';
+import 'package:healthylife/services/profile_data_store.dart';
 import 'package:healthylife/services/serial_queue.dart';
 import 'package:healthylife/services/storage/prefs_cache.dart';
 import 'package:healthylife/services/storage/secure_store.dart';
@@ -112,10 +113,25 @@ Widget _app(Widget child, {Locale locale = const Locale('en')}) {
   );
 }
 
+/// A profile with everything the plan needs.
+Future<void> _completeProfile() => ProfileDataStore.save(
+  const ProfileData(
+    fullName: 'Ahmed Abouzeid',
+    phoneNumber: '+201013540817',
+    emailAddress: 'a@b.com',
+    dateOfBirth: '2004-05-06',
+    heightCm: 178,
+    currentWeightKg: 78,
+    gender: 'male',
+    activityLevel: 'moderate',
+    goal: 'lose',
+  ),
+);
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  setUp(() {
+  setUp(() async {
     AppPalette.current = AppPalette.light;
     SecureStore.instance = InMemorySecureStore();
     SharedPreferences.setMockInitialValues(<String, Object>{});
@@ -246,6 +262,7 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
 
+      await _completeProfile();
       final _FakePlan repository = _FakePlan(
         answer: const DailyPlan(
           day: '2026-12-13',
@@ -288,6 +305,7 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
 
+      await _completeProfile();
       final _FakePlan repository = _FakePlan();
       await tester.pumpWidget(
         _app(
@@ -315,6 +333,7 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
 
+      await _completeProfile();
       await tester.pumpWidget(
         _app(
           DailyPlanScreen(
@@ -342,6 +361,7 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
 
+      await _completeProfile();
       await tester.pumpWidget(
         _app(
           DailyPlanScreen(
@@ -367,6 +387,7 @@ void main() {
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.reset);
 
+      await _completeProfile();
       await tester.pumpWidget(
         _app(
           DailyPlanScreen(
@@ -393,6 +414,41 @@ void main() {
       expect(find.text('فاضل لك 1545 سعرة.'), findsOneWidget);
       expect(find.text('أهدافك'), findsOneWidget);
       expect(find.textContaining('فراخ ورز'), findsOneWidget);
+    });
+  });
+
+  group('a profile that is not filled in', () {
+    testWidgets('stops before the call and sends nothing', (
+      WidgetTester tester,
+    ) async {
+      tester.view.physicalSize = const Size(900, 1800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      // The default test profile has no weight or height.
+      final _FakePlan repository = _FakePlan();
+      await tester.pumpWidget(
+        _app(
+          DailyPlanScreen(
+            repository: repository,
+            nutritionRepository: _FakeNutrition(),
+            waterRepository: _FakeWater(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(repository.lastInput, isNull, reason: 'no call is made');
+      expect(
+        find.text(
+          'Fill in your weight and height in the profile first, so the plan is '
+          'built on your own numbers.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Open the profile'), findsOneWidget);
+      expect(find.text('Your targets'), findsNothing);
+      expect(find.text('What is left'), findsNothing);
     });
   });
 }
