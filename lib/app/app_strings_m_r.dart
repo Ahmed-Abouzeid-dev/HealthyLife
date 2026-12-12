@@ -152,10 +152,6 @@ const Map<String, List<String>> appStringsMR = <String, List<String>>{
     'نغمة مع كل تذكير.',
   ],
   'mealReminders': ['Meal Reminders', 'تذكيرات الوجبات'],
-  'needsTheAccountServerTurnsOnOnceAccountsAreConnected': [
-    'Needs the account server. Turns on once accounts are connected.',
-    'يحتاج إلى الخادم. سيُفعَّل عند ربط الحساب.',
-  ],
   'passwordTooShort': ['Use at least 8 characters.', 'استخدم 8 أحرف على الأقل.'],
   'passwordsDoNotMatch': [
     'Passwords do not match.',
