@@ -115,6 +115,7 @@ class _NotificationsInboxScreenState extends State<NotificationsInboxScreen> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppPageHeader(
       title: tr(context, 'notifications'),
+      showBell: false,
       subtitle: _unread > 0
           ? trArgs(context, 'notifUnreadCount', <String>['$_unread'])
           : null,
