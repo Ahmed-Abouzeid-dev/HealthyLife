@@ -191,10 +191,10 @@ const Map<String, List<String>> _homeStrings = {
   'sleep': ['Sleep', 'النوم'],
   'health': ['Health', 'صحة'],
   'water': ['Water', 'المياه'],
-  'aiTitle': ['AI Exercise Assistant', 'المساعد الذكي للتمارين'],
+  'aiTitle': ['AI Coach', 'المدرب الذكي'],
   'aiDescription': [
-    'Analyze your exercise and get personalized feedback.',
-    'حلل تمارينك واحصل على ملاحظات مخصصة.',
+    'Ask about anything: food, training, or your day',
+    'اسأل عن أي شيء: أكل، تمارين، أو يومك',
   ],
   'startAnalysis': ['Start Analysis', 'ابدأ التحليل'],
   'navHome': ['Home', 'الرئيسية'],

@@ -343,6 +343,28 @@ const Map<String, List<String>> appStringsEL = <String, List<String>>{
   'healthMedsValue': ['3 medications', '3 أدوية'],
   'healthMedsDetail': ['A reminder for every dose', 'تذكير لكل جرعة في موعدها'],
   'healthGuideTitle': ['Drug guide', 'دليل الدواء'],
+  'coachTitle': ['Coach', 'المدرب'],
+  'coachSubtitle': ['Ask about food, training or your day', 'اسأل عن الأكل أو التمرين أو يومك'],
+  'coachHint': ['Write your question', 'اكتب سؤالك'],
+  'coachThinking': ['The coach is writing...', 'المدرب بيكتب...'],
+  'coachFailed': [
+    'The coach did not answer. Check the connection and try again.',
+    'المدرب لم يجب. تحقق من الاتصال وأعد المحاولة.',
+  ],
+  'coachEmptyReply': [
+    'The coach sent an empty answer. Try asking again.',
+    'وصل رد فارغ من المدرب. أعد السؤال.',
+  ],
+  'coachBlocked': [
+    'This conversation is closed. Start a new one for a different question.',
+    'أُغلقت هذه المحادثة. ابدأ محادثة جديدة لسؤال آخر.',
+  ],
+  'coachBlockedHint': ['This conversation is closed', 'هذه المحادثة مغلقة'],
+  'coachLocalGreeting': [
+    'Hello! I am your coach in Healthy Life. Ask me about food, training or your day.',
+    'أهلاً! أنا مدربك في Healthy Life. اسألني عن الأكل أو التمرين أو يومك.',
+  ],
+
   'healthGuideValue': ['Search by symptom', 'ابحث بالعرض'],
   'healthGuideDetail': ['Over-the-counter options and warnings', 'خيارات بدون وصفة وتحذيرات'],
   'healthSafetyNote': ['This is not a diagnosis. Your doctor decides.', 'هذا ليس تشخيصًا، والطبيب هو من يقرر.'],
