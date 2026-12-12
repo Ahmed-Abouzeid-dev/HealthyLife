@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../models/barcode_product.dart';
 import '../../models/nutrition_models.dart';
 import '../../services/repositories.dart';
 import '../../services/meal_photo_analyzer.dart';
@@ -231,16 +232,36 @@ class _NutritionHomeScreenState extends State<NutritionHomeScreen>
     }
   }
 
-  /// Barcodes are the fourth way in. Nothing looks a barcode up yet, so the
-  /// screen asks for the number and hands the user to the manual entry with it.
+  bool get _isArabic =>
+      Localizations.localeOf(context).languageCode.toLowerCase() == 'ar';
+
+  /// Barcodes are the fourth way in. A product the AI service finds fills the
+  /// meal with its own label; a code with no product still goes to the manual
+  /// entry with the number kept, so nothing the user typed is lost.
   Future<void> _addFoodFromBarcode(String mealId) async {
-    final code = await Navigator.of(context).push<String>(
-      MaterialPageRoute<String>(
+    final Object? result = await Navigator.of(context).push<Object?>(
+      MaterialPageRoute<Object?>(
         builder: (_) => NutritionBarcodeScreen(date: _selectedDate),
       ),
     );
-    if (!mounted || code == null) return;
-    await _quickCalories(mealId, note: code);
+    if (!mounted || result == null) return;
+    if (result is BarcodeProduct && result.found && result.hasCalories) {
+      final String name = result.displayName(arabic: _isArabic);
+      await widget.repository.addQuickCalories(
+        caloriesKcal: result.kcal,
+        mealId: mealId,
+        date: _selectedDate,
+        note: name.isEmpty
+            ? '${result.barcode} · ${result.grams.toStringAsFixed(0)} g'
+            : '$name · ${result.grams.toStringAsFixed(0)} g',
+      );
+      if (!mounted) return;
+      await _load();
+      return;
+    }
+    if (result is String) {
+      await _quickCalories(mealId, note: result);
+    }
   }
 
   Future<void> _searchFood(String mealId) async {
