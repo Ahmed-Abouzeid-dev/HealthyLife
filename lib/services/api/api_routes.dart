@@ -26,6 +26,21 @@ abstract final class ApiRoutes {
   static const String cardioHistory = '/api/Cardio/history';
   static String cardioSession(int id) => '/api/Cardio/$id';
 
+  // Health: blood pressure, blood sugar, medical history and medications.
+  // The API has no delete for a reading, so a reading the app records stays on
+  // the server too; medications and their doses can be removed by id.
+  static const String bloodPressure = '/api/blood-pressure';
+  static const String bloodPressureLatest = '/api/blood-pressure/latest';
+  static const String bloodSugar = '/api/blood-sugar';
+  static const String bloodSugarLatest = '/api/blood-sugar/latest';
+  static const String medicalHistory = '/api/medical-history';
+  static const String medicalToday = '/api/medical/today';
+  static const String medications = '/api/medications';
+  static String medication(int id) => '/api/medications/$id';
+  static String medicationDoses(int id) => '/api/medications/$id/doses';
+  static String medicationDose(int id, int doseId) =>
+      '/api/medications/$id/doses/$doseId';
+
   // Water
   static const String waterToday = '/api/Water/today';
   static const String water = '/api/Water';

@@ -1,10 +1,22 @@
+import 'api/server_blood_pressure_repository.dart';
+import 'api/server_blood_sugar_repository.dart';
 import 'api/server_cardio_repository.dart';
+import 'api/server_medical_history_repository.dart';
+import 'api/server_medication_repository.dart';
 import 'api/server_nutrition_repository.dart';
 import 'api/server_sleep_repository.dart';
 import 'api/server_weight_repository.dart';
 import 'api/server_water_repository.dart';
+import 'blood_pressure_repository.dart';
+import 'blood_sugar_repository.dart';
 import 'cardio_session_repository.dart';
+import 'medical_history_repository.dart';
+import 'medication_repository.dart';
+import 'local_blood_pressure_repository.dart';
+import 'local_blood_sugar_repository.dart';
 import 'local_cardio_session_repository.dart';
+import 'local_medical_history_repository.dart';
+import 'local_medication_repository.dart';
 import 'local_sleep_repository.dart';
 import 'local_weight_repository.dart';
 import 'local_water_repository.dart';
@@ -35,3 +47,17 @@ WeightRepository createWeightRepository() =>
 /// search.
 NutritionRepository createNutritionRepository() =>
     ServerNutritionRepository();
+
+/// Health: readings, history and medications, each saved on the device first
+/// and mirrored to the backend.
+BloodPressureRepository createBloodPressureRepository() =>
+    ServerBloodPressureRepository(local: LocalBloodPressureRepository());
+
+BloodSugarRepository createBloodSugarRepository() =>
+    ServerBloodSugarRepository(local: LocalBloodSugarRepository());
+
+MedicalHistoryRepository createMedicalHistoryRepository() =>
+    ServerMedicalHistoryRepository(local: LocalMedicalHistoryRepository());
+
+MedicationRepository createMedicationRepository() =>
+    ServerMedicationRepository(local: LocalMedicationRepository());

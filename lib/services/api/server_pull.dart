@@ -1,6 +1,9 @@
 
 
 import '../../models/cardio_session.dart';
+import '../../models/medical_history.dart';
+import '../../models/medication.dart';
+import '../../models/vitals.dart';
 import '../../models/workout_models.dart';
 import '../../models/nutrition_models.dart';
 import '../../models/sleep_record.dart';
@@ -8,8 +11,16 @@ import '../../models/water_entry.dart';
 import '../../models/weight_entry.dart';
 import '../app_feedback.dart';
 import '../auth_service.dart';
+import '../blood_pressure_repository.dart';
+import '../blood_sugar_repository.dart';
 import '../cardio_session_repository.dart';
+import '../medical_history_repository.dart';
+import '../medication_repository.dart';
+import '../local_blood_pressure_repository.dart';
+import '../local_blood_sugar_repository.dart';
 import '../local_cardio_session_repository.dart';
+import '../local_medical_history_repository.dart';
+import '../local_medication_repository.dart';
 import '../local_nutrition_repository.dart';
 import '../local_sleep_repository.dart';
 import '../local_water_repository.dart';
@@ -32,6 +43,10 @@ class PullReport {
     this.weights = 0,
     this.nutritionEntries = 0,
     this.cardioSessions = 0,
+    this.pressureReadings = 0,
+    this.sugarReadings = 0,
+    this.medications = 0,
+    this.historyFilled = false,
     this.profileFilled = false,
     this.failed = const <String>[],
   });
@@ -42,6 +57,10 @@ class PullReport {
   final int weights;
   final int nutritionEntries;
   final int cardioSessions;
+  final int pressureReadings;
+  final int sugarReadings;
+  final int medications;
+  final bool historyFilled;
   final bool profileFilled;
 
   /// The modules that could not be read, so the caller can say so quietly.
@@ -49,7 +68,14 @@ class PullReport {
 
   bool get isComplete => failed.isEmpty;
   int get added =>
-      waterEntries + sleepNights + weights + nutritionEntries + cardioSessions;
+      waterEntries +
+      sleepNights +
+      weights +
+      nutritionEntries +
+      cardioSessions +
+      pressureReadings +
+      sugarReadings +
+      medications;
 }
 
 /// Reads the account's data from the backend into the device.
@@ -73,12 +99,20 @@ class ServerPull {
     WeightRepository? weight,
     NutritionRepository? nutrition,
     CardioSessionRepository? cardio,
+    BloodPressureRepository? pressure,
+    BloodSugarRepository? sugar,
+    MedicalHistoryRepository? history,
+    MedicationRepository? medication,
   }) : _clientOverride = client,
        _waterOverride = water,
        _sleepOverride = sleep,
        _weightOverride = weight,
        _nutritionOverride = nutrition,
-       _cardioOverride = cardio;
+       _cardioOverride = cardio,
+       _pressureOverride = pressure,
+       _sugarOverride = sugar,
+       _historyOverride = history,
+       _medicationOverride = medication;
 
   /// The one instance the app uses.
   static ServerPull instance = ServerPull();
@@ -110,6 +144,10 @@ class ServerPull {
   final WeightRepository? _weightOverride;
   final NutritionRepository? _nutritionOverride;
   final CardioSessionRepository? _cardioOverride;
+  final BloodPressureRepository? _pressureOverride;
+  final BloodSugarRepository? _sugarOverride;
+  final MedicalHistoryRepository? _historyOverride;
+  final MedicationRepository? _medicationOverride;
 
   ApiClient get _client => _clientOverride ?? ApiClient.shared;
 
@@ -122,6 +160,14 @@ class ServerPull {
       _nutritionOverride ?? LocalNutritionRepository();
   CardioSessionRepository get _cardio =>
       _cardioOverride ?? LocalCardioSessionRepository();
+  BloodPressureRepository get _pressure =>
+      _pressureOverride ?? LocalBloodPressureRepository();
+  BloodSugarRepository get _sugar =>
+      _sugarOverride ?? LocalBloodSugarRepository();
+  MedicalHistoryRepository get _history =>
+      _historyOverride ?? LocalMedicalHistoryRepository();
+  MedicationRepository get _medication =>
+      _medicationOverride ?? LocalMedicationRepository();
 
   /// Pulls everything. Never throws: a module that fails is named in the report
   /// and the rest still run.
@@ -137,6 +183,10 @@ class ServerPull {
     int meals = 0;
     int cardio = 0;
     bool profile = false;
+    int pressure = 0;
+    int sugar = 0;
+    int medications = 0;
+    bool history = false;
 
     try {
       water = await _pullWater(ids);
@@ -169,6 +219,30 @@ class ServerPull {
       failed.add('cardio');
     }
     try {
+      pressure = await _pullPressure(ids);
+    } catch (error) {
+      AppLog.warn('lib/services/api/server_pull.dart pressure', error);
+      failed.add('pressure');
+    }
+    try {
+      sugar = await _pullSugar(ids);
+    } catch (error) {
+      AppLog.warn('lib/services/api/server_pull.dart sugar', error);
+      failed.add('sugar');
+    }
+    try {
+      history = await _pullHistory();
+    } catch (error) {
+      AppLog.warn('lib/services/api/server_pull.dart history', error);
+      failed.add('history');
+    }
+    try {
+      medications = await _pullMedications(ids);
+    } catch (error) {
+      AppLog.warn('lib/services/api/server_pull.dart medication', error);
+      failed.add('medication');
+    }
+    try {
       profile = await _pullProfile();
     } catch (error) {
       AppLog.warn('lib/services/api/server_pull.dart profile', error);
@@ -182,6 +256,10 @@ class ServerPull {
       weights: weights,
       nutritionEntries: meals,
       cardioSessions: cardio,
+      pressureReadings: pressure,
+      sugarReadings: sugar,
+      medications: medications,
+      historyFilled: history,
       profileFilled: profile,
       failed: failed,
     );
@@ -618,7 +696,234 @@ class ServerPull {
     return null;
   }
 
+
+  // ------------------------------------------------------------ pressure
+
+  /// Reads every blood-pressure reading the account holds.
+  Future<int> _pullPressure(SyncIdMap ids) async {
+    final ApiResponse response = await _client.get(
+      ApiRoutes.bloodPressure,
+      authenticated: true,
+    );
+    final Object? data = response.json['data'];
+    if (data is! List) return 0;
+
+    final BloodPressureRepository pressure = _pressure;
+    final List<BloodPressureReading> local = await pressure.getReadings();
+    int added = 0;
+    for (final Object? row in data) {
+      if (row is! Map) continue;
+      final String? serverId = _idOf(row['id']);
+      final int? systolic = _int(row['systolic']);
+      final int? diastolic = _int(row['diastolic']);
+      final DateTime? at = DateTime.tryParse(
+        '${row['measuredAt'] ?? ''}',
+      )?.toLocal();
+      if (serverId == null || systolic == null || diastolic == null) continue;
+      if (at == null) continue;
+      if (ids.localId('pressure', serverId) != null) continue;
+
+      final BloodPressureReading? same = _samePressure(
+        local,
+        systolic,
+        diastolic,
+        at,
+      );
+      if (same != null) {
+        ids.link('pressure', serverId, same.id);
+        continue;
+      }
+      final BloodPressureReading reading = await pressure.addReading(
+        systolic: systolic,
+        diastolic: diastolic,
+        measuredAt: at,
+        pulse: _int(row['pulse']),
+        note: row['note'] as String?,
+      );
+      ids.link('pressure', serverId, reading.id);
+      added++;
+    }
+    return added;
+  }
+
+  static BloodPressureReading? _samePressure(
+    List<BloodPressureReading> readings,
+    int systolic,
+    int diastolic,
+    DateTime at,
+  ) {
+    for (final BloodPressureReading reading in readings) {
+      if (reading.systolic != systolic || reading.diastolic != diastolic) {
+        continue;
+      }
+      if (_withinMinute(reading.measuredAt, at)) return reading;
+    }
+    return null;
+  }
+
+  // ---------------------------------------------------------------- sugar
+
+  Future<int> _pullSugar(SyncIdMap ids) async {
+    final ApiResponse response = await _client.get(
+      ApiRoutes.bloodSugar,
+      authenticated: true,
+    );
+    final Object? data = response.json['data'];
+    if (data is! List) return 0;
+
+    final BloodSugarRepository sugar = _sugar;
+    final List<BloodSugarReading> local = await sugar.getReadings();
+    int added = 0;
+    for (final Object? row in data) {
+      if (row is! Map) continue;
+      final String? serverId = _idOf(row['id']);
+      final double? value = _number(row['value']);
+      final DateTime? at = DateTime.tryParse(
+        '${row['measuredAt'] ?? ''}',
+      )?.toLocal();
+      if (serverId == null || value == null || at == null) continue;
+      if (ids.localId('sugar', serverId) != null) continue;
+
+      final BloodSugarReading? same = _sameSugar(local, value, at);
+      if (same != null) {
+        ids.link('sugar', serverId, same.id);
+        continue;
+      }
+      final BloodSugarReading reading = await sugar.addReading(
+        value: value,
+        context: BloodSugarContextWire.fromWire(row['context'] as String?),
+        measuredAt: at,
+        note: row['note'] as String?,
+      );
+      ids.link('sugar', serverId, reading.id);
+      added++;
+    }
+    return added;
+  }
+
+  static BloodSugarReading? _sameSugar(
+    List<BloodSugarReading> readings,
+    double value,
+    DateTime at,
+  ) {
+    for (final BloodSugarReading reading in readings) {
+      if ((reading.value - value).abs() > 0.05) continue;
+      if (_withinMinute(reading.measuredAt, at)) return reading;
+    }
+    return null;
+  }
+
+  // -------------------------------------------------------------- history
+
+  /// Fills the medical history from the server, keeping everything the device
+  /// already has: the four lists are merged, never replaced.
+  Future<bool> _pullHistory() async {
+    final ApiResponse response = await _client.get(
+      ApiRoutes.medicalHistory,
+      authenticated: true,
+    );
+    final Object? data = response.json['data'];
+    if (data is! Map) return false;
+    final MedicalHistory remote = MedicalHistory.fromJson(
+      Map<String, dynamic>.from(data),
+    );
+    if (remote.isEmpty) return false;
+
+    final MedicalHistoryRepository history = _history;
+    MedicalHistory local = await history.getHistory();
+    final MedicalHistory merged = MedicalHistory(
+      allergies: _union(local.allergies, remote.allergies),
+      conditions: _union(local.conditions, remote.conditions),
+      surgeries: _union(local.surgeries, remote.surgeries),
+      family: _union(local.family, remote.family),
+    );
+    if (merged.toJson().toString() == local.toJson().toString()) return false;
+    local = merged;
+    await history.save(local);
+    return true;
+  }
+
+  static List<String> _union(List<String> first, List<String> second) {
+    final List<String> result = <String>[...first];
+    for (final String item in second) {
+      if (!result.contains(item)) result.add(item);
+    }
+    return result;
+  }
+
+  // ----------------------------------------------------------- medication
+
+  Future<int> _pullMedications(SyncIdMap ids) async {
+    final ApiResponse response = await _client.get(
+      ApiRoutes.medications,
+      authenticated: true,
+    );
+    final Object? data = response.json['data'];
+    if (data is! List) return 0;
+
+    final MedicationRepository medication = _medication;
+    final List<Medication> local = await medication.getMedications();
+    int added = 0;
+    for (final Object? row in data) {
+      if (row is! Map) continue;
+      final String? serverId = _idOf(row['id']);
+      final String name = '${row['name'] ?? ''}'.trim();
+      if (serverId == null || name.isEmpty) continue;
+      if (ids.localId('medication', serverId) != null) continue;
+
+      final List<String> times = (row['times'] as List?) == null
+          ? const <String>[]
+          : (row['times'] as List)
+                .map((Object? time) => '${time ?? ''}'.trim())
+                .where((String time) => time.isNotEmpty)
+                .toList(growable: false);
+      final String dose = '${row['dose'] ?? ''}'.trim();
+
+      Medication? same;
+      for (final Medication item in local) {
+        if (item.name == name && item.dose == dose) {
+          same = item;
+          break;
+        }
+      }
+      if (same != null) {
+        ids.link('medication', serverId, same.id);
+        continue;
+      }
+      if (times.isEmpty || dose.isEmpty) continue;
+      final Medication created = await medication.addMedication(
+        name: name,
+        dose: dose,
+        times: times,
+        note: row['note'] as String?,
+        remind: row['remind'] as bool? ?? true,
+      );
+      ids.link('medication', serverId, created.id);
+
+      final Object? doses = row['takenDoses'];
+      if (doses is List) {
+        for (final Object? entry in doses) {
+          if (entry is! Map) continue;
+          final DateTime? day = DateTime.tryParse('${entry['date'] ?? ''}');
+          final String time = '${entry['time'] ?? ''}'.trim();
+          if (day == null || time.isEmpty) continue;
+          await medication.logDose(
+            medicationId: created.id,
+            date: day,
+            time: time,
+          );
+        }
+      }
+      added++;
+    }
+    return added;
+  }
+
+  static bool _withinMinute(DateTime first, DateTime second) =>
+      first.difference(second).inSeconds.abs() <= 60;
+
   // -------------------------------------------------------------- profile
+
 
   Future<bool> _pullProfile() async {
     final ApiResponse response = await _client.get(
