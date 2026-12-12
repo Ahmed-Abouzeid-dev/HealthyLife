@@ -2,6 +2,7 @@ import 'api/server_blood_pressure_repository.dart';
 import 'api/server_blood_sugar_repository.dart';
 import 'api/server_cardio_repository.dart';
 import 'api/api_barcode_lookup_repository.dart';
+import 'api/api_coach_chat_repository.dart';
 import 'api/api_medicine_guide_repository.dart';
 import 'api/api_vitals_analyzer.dart';
 import 'api/server_medical_history_repository.dart';
@@ -15,6 +16,7 @@ import 'barcode_lookup_repository.dart';
 import 'blood_pressure_repository.dart';
 import 'blood_sugar_repository.dart';
 import 'cardio_session_repository.dart';
+import 'coach_chat_repository.dart';
 import 'vitals_analyzer.dart';
 import 'medical_history_repository.dart';
 import 'medicine_guide_repository.dart';
@@ -83,3 +85,5 @@ MedicineGuideRepository createMedicineGuideRepository() =>
 /// Barcode: the AI service looks the product up, the screen only shows it.
 BarcodeLookupRepository createBarcodeLookupRepository() =>
     ApiBarcodeLookupRepository();
+/// Coach chat: the AI service answers, the screen only shows the reply.
+CoachChatRepository createCoachChatRepository() => ApiCoachChatRepository();

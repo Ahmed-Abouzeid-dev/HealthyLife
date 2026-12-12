@@ -544,10 +544,6 @@ const Map<String, List<String>> appStringsSZ = <String, List<String>>{
   'weekday5': ['S', 'س'],
   'weekday6': ['S', 'ح'],
   'theme_mode_picker_0': ['Appearance', 'المظهر'],
-  'startAnalysisUnavailable': [
-    'The analysis assistant is not available yet. It will work here once analysis is turned on.',
-    'مساعد التحليل غير متاح بعد، وسيعمل هنا عند تفعيل التحليل.',
-  ],
   'weightInLb': ['Weight in lb', 'الوزن بالرطل'],
   'targetInLb': ['Target in lb', 'الهدف بالرطل'],
   'weightLbCurrentOfWeightLbTargetLb': [

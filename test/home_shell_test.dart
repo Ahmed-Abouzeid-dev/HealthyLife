@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:healthylife/services/storage/secure_store.dart';
 
+import 'package:healthylife/screens/coach/coach_chat_screen.dart';
 import 'package:healthylife/screens/home/home_screen.dart';
 import 'package:healthylife/screens/profile/notification_settings_screen.dart';
 import 'package:healthylife/screens/notifications/notifications_inbox_screen.dart';
@@ -68,11 +69,18 @@ void main() {
     expect(find.byType(NotificationSettingsScreen), findsNothing);
   });
 
-  testWidgets('the start-analysis button says the assistant needs an AI key', (
+  testWidgets('the start-analysis button opens the coach', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(_app(const HomeScreen()));
     await tester.pumpAndSettle();
+
+    // The card says what the coach is for, not only exercise.
+    expect(find.text('AI Coach'), findsOneWidget);
+    expect(
+      find.text('Ask about anything: food, training, or your day'),
+      findsOneWidget,
+    );
 
     await tester.scrollUntilVisible(
       find.text('Start Analysis'),
@@ -82,13 +90,7 @@ void main() {
     await tester.tap(find.text('Start Analysis'));
     await tester.pumpAndSettle();
 
-    expect(
-      find.text(
-        'The analysis assistant is not available yet. It will work here once '
-        'analysis is turned on.',
-      ),
-      findsOneWidget,
-    );
+    expect(find.byType(CoachChatScreen), findsOneWidget);
   });
 
   testWidgets('the health tab in the bottom bar opens the health sections', (

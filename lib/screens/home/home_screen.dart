@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../water/water_home_screen.dart';
 import '../../app/app_locale.dart';
+import '../coach/coach_chat_screen.dart';
 import '../common/day_watcher.dart';
 import '../../services/notifications/notification_repository.dart';
 import '../../services/notifications/server_notification_repository.dart';
@@ -691,8 +692,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           SizedBox(
             height: 46,
             child: ElevatedButton.icon(
-              onPressed: () =>
-                  _showMessage(tr(context, 'startAnalysisUnavailable')),
+              onPressed: () => Navigator.of(context).push<void>(
+                CoachChatScreen.route(),
+              ),
               icon: Icon(Icons.arrow_forward_rounded, size: 19),
               label: Text(_homeText(context, 'startAnalysis')),
               style: ElevatedButton.styleFrom(
@@ -798,16 +800,4 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     );
   }
 
-  void _showMessage(String message) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          behavior: SnackBarBehavior.floating,
-          duration: const Duration(seconds: 2),
-        ),
-      );
-  }
 }
