@@ -102,6 +102,10 @@ class _FakeAuth implements AuthService {
   }) async => const ApiActionResult(ok: false);
 
   @override
+  Future<AuthResult> signInWithGoogle({required bool rememberMe}) async =>
+      const AuthResult(ok: false, error: AuthError.googleUnavailable);
+
+  @override
   Future<bool> changePassword({
     required String currentPassword,
     required String newPassword,
