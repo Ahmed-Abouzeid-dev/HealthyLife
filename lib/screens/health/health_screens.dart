@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/app_palette.dart';
+import '../../app/app_strings.dart';
 import '../../models/medical_history.dart';
 import '../../models/medication.dart';
 import '../../models/vitals.dart';
@@ -598,10 +599,10 @@ class HealthStateCard extends StatelessWidget {
     final Color color = error ? appPalette.red : appPalette.muted;
     final String text = message ??
         (loading
-            ? 'جارٍ التحميل…'
+            ? tr(context, 'healthLoading')
             : error
-            ? 'تعذّر تحميل البيانات.'
-            : 'لا توجد بيانات بعد.');
+            ? tr(context, 'healthLoadFailed')
+            : tr(context, 'healthNoData'));
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
@@ -639,13 +640,13 @@ class HealthStateCard extends StatelessWidget {
             ),
           ),
           if (error && onRetry != null) ...<Widget>[
-            const SizedBox(height: 10),
+            SizedBox(height: 10),
             TextButton(
               onPressed: onRetry,
               style: TextButton.styleFrom(
                 foregroundColor: appPalette.accent,
               ),
-              child: const Text('حاول مرة أخرى'),
+              child: Text(tr(context, 'healthRetry')),
             ),
           ],
         ],
@@ -685,42 +686,40 @@ Widget _page(
 /// entries so the two can never disagree.
 class _LabResult {
   const _LabResult({
-    required this.title,
-    required this.detail,
-    required this.status,
+    required this.titleKey,
+    required this.detailKey,
+    required this.statusKey,
   });
 
-  final String title;
-  final String detail;
-  final String status;
+  final String titleKey;
+  final String detailKey;
+  final String statusKey;
 
-  Color get color => switch (status) {
-    'طبيعي' => appPalette.green,
-    'منخفض' => appPalette.warning,
-    _ => appPalette.warning,
-  };
+  bool get isNormal => statusKey == 'healthStatusNormal';
+
+  Color get color => isNormal ? appPalette.green : appPalette.warning;
 }
 
 const List<_LabResult> _demoLabResults = <_LabResult>[
   _LabResult(
-    title: 'سكر صائم · 104 ملغ/دسل',
-    detail: 'المدى 70-99 · أعلى قليلاً من المدى، يُعاد القياس صائمًا.',
-    status: 'يحتاج متابعة',
+    titleKey: 'healthLabSugarTitle',
+    detailKey: 'healthLabSugarDetail',
+    statusKey: 'healthStatusFollowUp',
   ),
   _LabResult(
-    title: 'فيتامين د · 22 نانوغرام/مل',
-    detail: 'المدى 30-100 · منخفض ويحتاج تعويضًا ومتابعة.',
-    status: 'منخفض',
+    titleKey: 'healthLabVitaminDTitle',
+    detailKey: 'healthLabVitaminDDetail',
+    statusKey: 'healthStatusLow',
   ),
   _LabResult(
-    title: 'كوليسترول كلي · 172 ملغ/دسل',
-    detail: 'المدى أقل من 200 · داخل المدى.',
-    status: 'طبيعي',
+    titleKey: 'healthLabCholesterolTitle',
+    detailKey: 'healthLabCholesterolDetail',
+    statusKey: 'healthStatusNormal',
   ),
   _LabResult(
-    title: 'هيموغلوبين · 14.2 غ/دسل',
-    detail: 'المدى 13-17 · داخل المدى.',
-    status: 'طبيعي',
+    titleKey: 'healthLabHemoglobinTitle',
+    detailKey: 'healthLabHemoglobinDetail',
+    statusKey: 'healthStatusNormal',
   ),
 ];
 
@@ -729,27 +728,38 @@ class LabReadingScreen extends StatelessWidget {
 
   final HealthLoadState state;
 
-  String _summaryLine() {
+  String _summaryLine(BuildContext context) {
     final int total = _demoLabResults.length;
     final int normal = _demoLabResults
-        .where((_LabResult r) => r.status == 'طبيعي')
+        .where((_LabResult result) => result.isNormal)
         .length;
     final int low = _demoLabResults
-        .where((_LabResult r) => r.status == 'منخفض')
+        .where((_LabResult result) => result.statusKey == 'healthStatusLow')
         .length;
     final int follow = _demoLabResults
-        .where((_LabResult r) => r.status == 'يحتاج متابعة')
+        .where(
+          (_LabResult result) => result.statusKey == 'healthStatusFollowUp',
+        )
         .length;
-    final List<String> parts = <String>['$normal داخل المدى الطبيعي'];
-    if (low > 0) parts.add('$low منخفض');
-    if (follow > 0) parts.add('$follow يحتاج متابعة');
-    return '$total تحاليل: ${parts.join(' · ')}.';
+    final List<String> parts = <String>[
+      trArgs(context, 'healthSummaryNormal', <String>['$normal']),
+    ];
+    if (low > 0) {
+      parts.add(trArgs(context, 'healthSummaryLow', <String>['$low']));
+    }
+    if (follow > 0) {
+      parts.add(trArgs(context, 'healthSummaryFollow', <String>['$follow']));
+    }
+    return trArgs(context, 'healthSummaryLine', <String>[
+      '$total',
+      parts.join(' · '),
+    ]);
   }
 
   @override
   Widget build(BuildContext context) {
-    return _page(context, 'قراءة التحاليل', 'ارفع صورة أو اكتب الأرقام', <Widget>[
-      const _Segmented(options: <String>['رفع ملف', 'كتابة الأرقام'], selected: 0),
+    return _page(context, tr(context, 'healthLabsTitle'), tr(context, 'healthLabsSubtitle'), <Widget>[
+      _Segmented(options: <String>[tr(context, 'healthLabsUploadMode'), tr(context, 'healthLabsNumbersMode')], selected: 0),
       const SizedBox(height: 12),
       _Card(
         padding: 12,
@@ -770,13 +780,13 @@ class LabReadingScreen extends StatelessWidget {
                   color: appPalette.orange,
                 ),
               ),
-              const SizedBox(width: 10),
+              SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(
-                      'تحاليل-نوفمبر.pdf',
+                      tr(context, 'healthLabsFileName'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -785,9 +795,9 @@ class LabReadingScreen extends StatelessWidget {
                         fontWeight: FontWeight.w800,
                       ),
                     ),
-                    const SizedBox(height: 3),
+                    SizedBox(height: 3),
                     Text(
-                      '1.2 ميجا · PDF',
+                      tr(context, 'healthLabsFileMeta'),
                       style: TextStyle(
                         color: appPalette.muted,
                         fontSize: 11,
@@ -803,8 +813,8 @@ class LabReadingScreen extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   minimumSize: const Size(0, 32),
                 ),
-                child: const Text(
-                  'استبدال',
+                child: Text(
+                  tr(context, 'healthReplace'),
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
                 ),
               ),
@@ -815,8 +825,8 @@ class LabReadingScreen extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 8),
                   minimumSize: const Size(0, 32),
                 ),
-                child: const Text(
-                  'إزالة',
+                child: Text(
+                  tr(context, 'healthRemove'),
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
                 ),
               ),
@@ -824,20 +834,20 @@ class LabReadingScreen extends StatelessWidget {
           ),
         ],
       ),
-      const SizedBox(height: 12),
-      const _PrimaryButton(label: 'اقرأ النتيجة', icon: Icons.auto_awesome_rounded),
+      SizedBox(height: 12),
+      _PrimaryButton(label: tr(context, 'healthReadResult'), icon: Icons.auto_awesome_rounded),
       const SizedBox(height: 10),
-      const _Note(
-        text: 'يُقرأ النص ولا تُحفظ الصورة.',
+      _Note(
+        text: tr(context, 'healthLabsPrivacyNote'),
         icon: Icons.lock_outline_rounded,
       ),
-      const SizedBox(height: 18),
-      const _SectionTitle('الملخص'),
+      SizedBox(height: 18),
+      _SectionTitle(tr(context, 'healthSummary')),
       const SizedBox(height: 10),
       _Card(
         children: <Widget>[
           Text(
-            _summaryLine(),
+            _summaryLine(context),
             style: TextStyle(
               color: appPalette.text,
               fontSize: 12.5,
@@ -846,12 +856,12 @@ class LabReadingScreen extends StatelessWidget {
           ),
         ],
       ),
-      const SizedBox(height: 18),
-      const _SectionTitle('نتائج التحليل'),
+      SizedBox(height: 18),
+      _SectionTitle(tr(context, 'healthResults')),
       const SizedBox(height: 10),
       if (state != HealthLoadState.ready)
         HealthStateCard(state: state, onRetry: () {}, message: state == HealthLoadState.empty
-            ? 'لم تُقرأ نتيجة بعد.'
+            ? tr(context, 'healthNoResults')
             : null)
       else
       _Sheet(
@@ -860,27 +870,27 @@ class LabReadingScreen extends StatelessWidget {
             _Row(
               icon: Icons.science_rounded,
               color: result.color,
-              title: result.title,
-              detail: result.detail,
-              badge: result.status,
+              title: tr(context, result.titleKey),
+              detail: tr(context, result.detailKey),
+              badge: tr(context, result.statusKey),
               badgeColor: result.color,
             ),
         ],
       ),
-      const SizedBox(height: 18),
-      const _SectionTitle('الخطوات الجاية'),
-      const SizedBox(height: 10),
+      SizedBox(height: 18),
+      _SectionTitle(tr(context, 'healthNextSteps')),
+      SizedBox(height: 10),
       _Card(
         children: <Widget>[
-          _Bullet('أعد قياس السكر صائمًا مرة أخرى خلال أسبوع.'),
-          const SizedBox(height: 7),
-          _Bullet('ابدأ تعويض فيتامين د حسب وصف الطبيب.'),
-          const SizedBox(height: 7),
-          _Bullet('راجع الطبيب بالنتائج لو الأعراض استمرت.'),
+          _Bullet(tr(context, 'healthNextStepSugar')),
+          SizedBox(height: 7),
+          _Bullet(tr(context, 'healthNextStepVitaminD')),
+          SizedBox(height: 7),
+          _Bullet(tr(context, 'healthNextStepDoctor')),
         ],
       ),
-      const SizedBox(height: 10),
-      const _Note(text: 'هذا ليس تشخيصًا، والطبيب هو من يقرر.'),
+      SizedBox(height: 10),
+      _Note(text: tr(context, 'healthSafetyNote')),
     ]);
   }
 }
@@ -1077,7 +1087,7 @@ class _MeasurementsScreenState extends State<MeasurementsScreen> {
           appLatinDigits(_diastolic.text).trim(),
         );
         if (systolic == null || diastolic == null) {
-          setState(() => _formError = 'اكتب الانقباضي والانبساطي بالأرقام.');
+          setState(() => _formError = tr(context, 'healthNeedPressureValues'));
           return;
         }
         final int? pulse = int.tryParse(appLatinDigits(_pulse.text).trim());
@@ -1096,7 +1106,7 @@ class _MeasurementsScreenState extends State<MeasurementsScreen> {
           appLatinDigits(_sugarValue.text).trim(),
         );
         if (value == null) {
-          setState(() => _formError = 'اكتب قيمة السكر بالأرقام.');
+          setState(() => _formError = tr(context, 'healthNeedSugarValue'));
           return;
         }
         await _sugar.addReading(
@@ -1110,7 +1120,7 @@ class _MeasurementsScreenState extends State<MeasurementsScreen> {
           appLatinDigits(_weightValue.text).trim(),
         );
         if (value == null) {
-          setState(() => _formError = 'اكتب الوزن بالكيلوجرام.');
+          setState(() => _formError = tr(context, 'healthNeedWeightValue'));
           return;
         }
         await _weight.addEntry(weightKg: value, recordedAt: _measuredAt);
@@ -1121,15 +1131,15 @@ class _MeasurementsScreenState extends State<MeasurementsScreen> {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(
-            content: Text('تم حفظ القياس.'),
+          SnackBar(
+            content: Text(tr(context, 'healthMeasurementSaved')),
             behavior: SnackBarBehavior.floating,
           ),
         );
     } catch (error) {
       AppLog.warn('lib/screens/health/health_screens.dart', error);
       if (!mounted) return;
-      setState(() => _formError = 'تعذّر حفظ القياس. تحقّق من القيم.');
+      setState(() => _formError = tr(context, 'healthMeasurementSaveFailed'));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -1141,34 +1151,46 @@ class _MeasurementsScreenState extends State<MeasurementsScreen> {
     final DateTime day = DateTime(at.year, at.month, at.day);
     final DateTime today = DateTime(now.year, now.month, now.day);
     final String clock = appTimeText(context, at);
-    if (day == today) return 'اليوم · $clock';
-    if (day == today.subtract(const Duration(days: 1))) return 'أمس · $clock';
+    if (day == today) {
+      return trArgs(context, 'healthWhenToday', <String>[appLtr(clock)]);
+    }
+    if (day == today.subtract(const Duration(days: 1))) {
+      return trArgs(context, 'healthWhenYesterday', <String>[appLtr(clock)]);
+    }
     return '${appFormatDate(context, at)} · $clock';
   }
 
   /// A plain label, not a diagnosis: 120/80 reads as normal, and only a
   /// reading that is clearly above the usual range is called high.
-  static (String, Color) _pressureBadge(BloodPressureReading reading) {
+  (String, Color) _pressureBadge(BloodPressureReading reading) {
     if (reading.systolic >= 140 || reading.diastolic >= 90) {
-      return ('مرتفع', appPalette.red);
+      return (tr(context, 'healthStatusHigh'), appPalette.red);
     }
     if (reading.systolic >= 130 || reading.diastolic >= 85) {
-      return ('مرتفع قليلاً', appPalette.warning);
+      return (tr(context, 'healthStatusSlightlyHigh'), appPalette.warning);
     }
     if (reading.systolic < 90 || reading.diastolic < 60) {
-      return ('منخفض', appPalette.warning);
+      return (tr(context, 'healthStatusLow'), appPalette.warning);
     }
-    return ('طبيعي', appPalette.green);
+    return (tr(context, 'healthStatusNormal'), appPalette.green);
   }
 
-  static (String, Color) _sugarBadge(BloodSugarReading reading) {
+  (String, Color) _sugarBadge(BloodSugarReading reading) {
     final bool fasting = reading.context == BloodSugarContext.fasting;
     final double high = fasting ? 126 : 200;
     final double watch = fasting ? 100 : 140;
-    if (reading.value >= high) return ('مرتفع', appPalette.red);
-    if (reading.value >= watch) return ('يحتاج متابعة', appPalette.warning);
-    if (reading.value < 70) return ('منخفض', appPalette.warning);
-    return ('طبيعي', appPalette.green);
+    if (reading.value >= high) return (tr(context, 'healthStatusHigh'), appPalette.red);
+    if (reading.value >= watch) return (tr(context, 'healthStatusFollowUp'), appPalette.warning);
+    if (reading.value < 70) return (tr(context, 'healthStatusLow'), appPalette.warning);
+    return (tr(context, 'healthStatusNormal'), appPalette.green);
+  }
+
+  String _sugarContextLabel(BuildContext context, BloodSugarContext value) {
+    return switch (value) {
+      BloodSugarContext.fasting => tr(context, 'healthSugarFasting'),
+      BloodSugarContext.afterMeal => tr(context, 'healthSugarAfterMeal'),
+      BloodSugarContext.random => tr(context, 'healthSugarRandom'),
+    };
   }
 
   List<_MeasurementItem> _items() {
@@ -1179,7 +1201,9 @@ class _MeasurementsScreenState extends State<MeasurementsScreen> {
         _MeasurementItem(
           icon: Icons.favorite_rounded,
           color: appPalette.waterBlue,
-          title: 'ضغط الدم · ${reading.valueText}',
+          title: trArgs(context, 'healthPressureRow', <String>[
+            appLtr(reading.valueText),
+          ]),
           detail: _when(reading.measuredAt),
           at: reading.measuredAt,
           badge: badge.$1,
@@ -1193,7 +1217,10 @@ class _MeasurementsScreenState extends State<MeasurementsScreen> {
         _MeasurementItem(
           icon: Icons.water_drop_rounded,
           color: appPalette.green,
-          title: 'سكر ${reading.context.arabic} · ${reading.valueText}',
+          title: trArgs(context, 'healthSugarRow', <String>[
+            _sugarContextLabel(context, reading.context),
+            appLtr(reading.valueText),
+          ]),
           detail: _when(reading.measuredAt),
           at: reading.measuredAt,
           badge: badge.$1,
@@ -1206,7 +1233,9 @@ class _MeasurementsScreenState extends State<MeasurementsScreen> {
         _MeasurementItem(
           icon: Icons.monitor_weight_rounded,
           color: appPalette.purple,
-          title: 'الوزن · ${appNumber(entry.weightKg, decimals: 1)} كجم',
+          title: trArgs(context, 'healthWeightRow', <String>[
+            appLtr(appNumber(entry.weightKg, decimals: 1)),
+          ]),
           detail: _when(entry.recordedAt),
           at: entry.recordedAt,
         ),
@@ -1244,16 +1273,20 @@ class _MeasurementsScreenState extends State<MeasurementsScreen> {
         .take(7)
         .toList(growable: false);
     final String pressureLine = pressures.isEmpty
-        ? 'لا توجد قراءات ضغط بعد.'
+        ? tr(context, 'healthNoPressureReadings')
         : 'متوسط الضغط آخر ${pressures.length} قراءة: '
               '${(pressures.map((BloodPressureReading r) => r.systolic).reduce((int a, int b) => a + b) / pressures.length).round()}'
               '/'
               '${(pressures.map((BloodPressureReading r) => r.diastolic).reduce((int a, int b) => a + b) / pressures.length).round()}';
     final String sugarLine = sugars.isEmpty
-        ? 'لا توجد قراءات سكر بعد.'
-        : 'متوسط السكر آخر ${sugars.length} قراءة: '
+        ? tr(context, 'healthNoSugarReadings')
+        : trArgs(context, 'healthSugarAverage', <String>[
+            '${sugars.length}',
+            appLtr(
               '${(sugars.map((BloodSugarReading r) => r.value).reduce((double a, double b) => a + b) / sugars.length).toStringAsFixed(0)} '
-              'ملغ/دسل';
+              '${tr(context, 'healthUnitMgDl')}',
+            ),
+          ]);
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: appPalette.background,
@@ -1267,7 +1300,7 @@ class _MeasurementsScreenState extends State<MeasurementsScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             Text(
-              'اتجاه القياسات',
+              tr(context, 'healthTrendTitle'),
               style: TextStyle(
                 color: appPalette.text,
                 fontSize: 16,
@@ -1292,9 +1325,9 @@ class _MeasurementsScreenState extends State<MeasurementsScreen> {
                 height: 1.5,
               ),
             ),
-            const SizedBox(height: 10),
+            SizedBox(height: 10),
             Text(
-              'هذا ليس تشخيصًا، والطبيب هو من يقرر.',
+              tr(context, 'healthSafetyNote'),
               style: TextStyle(color: appPalette.muted, fontSize: 11.5),
             ),
           ],
@@ -1307,7 +1340,7 @@ class _MeasurementsScreenState extends State<MeasurementsScreen> {
   Widget build(BuildContext context) {
     final bool missingPressure = !_hasPressureToday();
     final bool missingSugar = !_hasSugarToday();
-    return _page(context, 'متابعة القياسات', 'ضغط، سكر، وزن', <Widget>[
+    return _page(context, tr(context, 'healthMeasurementsTitle'), tr(context, 'healthMeasurementsSubtitle'), <Widget>[
       if (missingPressure || missingSugar) ...<Widget>[
         Container(
           padding: const EdgeInsets.all(13),
@@ -1323,24 +1356,24 @@ class _MeasurementsScreenState extends State<MeasurementsScreen> {
                 size: 20,
                 color: appPalette.accent,
               ),
-              const SizedBox(width: 9),
+              SizedBox(width: 9),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(
-                      'تسجيل اليوم ناقص',
+                      tr(context, 'healthTodayMissing'),
                       style: TextStyle(
                         color: appPalette.accent,
                         fontSize: 12.5,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    SizedBox(height: 2),
                     Text(
                       missingSugar
-                          ? 'لم تسجّل قياس السكر اليوم'
-                          : 'لم تسجّل قياس الضغط اليوم',
+                          ? tr(context, 'healthNoSugarToday')
+                          : tr(context, 'healthNoPressureToday'),
                       style: TextStyle(
                         color: appPalette.accent,
                         fontSize: 11,
@@ -1352,21 +1385,21 @@ class _MeasurementsScreenState extends State<MeasurementsScreen> {
             ],
           ),
         ),
-        const SizedBox(height: 12),
+        SizedBox(height: 12),
       ],
       _Card(
         children: <Widget>[
-          const _Label('النوع'),
+          _Label(tr(context, 'healthTypeLabel')),
           _Segmented(
-            options: const <String>['ضغط', 'سكر', 'وزن'],
+            options: <String>[tr(context, 'healthTypePressure'), tr(context, 'healthTypeSugar'), tr(context, 'healthTypeWeight')],
             selected: _type,
             onSelected: (int index) => setState(() {
               _type = index;
               _formError = null;
             }),
           ),
-          const SizedBox(height: 12),
-          const _Label('التاريخ'),
+          SizedBox(height: 12),
+          _Label(tr(context, 'healthDateLabel')),
           _Input(
             value: appFormatDate(context, _measuredAt),
             trailing: Icons.calendar_month_rounded,
@@ -1380,7 +1413,7 @@ class _MeasurementsScreenState extends State<MeasurementsScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      const _Label('الانقباضي'),
+                      _Label(tr(context, 'healthSystolic')),
                       _TextField(
                         controller: _systolic,
                         hint: '120',
@@ -1389,12 +1422,12 @@ class _MeasurementsScreenState extends State<MeasurementsScreen> {
                     ],
                   ),
                 ),
-                const SizedBox(width: 10),
+                SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      const _Label('الانبساطي'),
+                      _Label(tr(context, 'healthDiastolic')),
                       _TextField(
                         controller: _diastolic,
                         hint: '80',
@@ -1405,15 +1438,15 @@ class _MeasurementsScreenState extends State<MeasurementsScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
-            const _Label('النبض (اختياري)'),
+            SizedBox(height: 12),
+            _Label(tr(context, 'healthPulseOptional')),
             _TextField(
               controller: _pulse,
               hint: '72',
               keyboardType: TextInputType.number,
             ),
           ] else if (_type == 1) ...<Widget>[
-            _Label('القيمة (ملغ/دسل)'),
+            _Label(tr(context, 'healthSugarValueLabel')),
             _TextField(
               controller: _sugarValue,
               hint: '96',
@@ -1421,8 +1454,8 @@ class _MeasurementsScreenState extends State<MeasurementsScreen> {
                 decimal: true,
               ),
             ),
-            const SizedBox(height: 12),
-            const _Label('الوقت'),
+            SizedBox(height: 12),
+            _Label(tr(context, 'healthTimeLabel')),
             Wrap(
               spacing: 7,
               runSpacing: 7,
@@ -1436,7 +1469,7 @@ class _MeasurementsScreenState extends State<MeasurementsScreen> {
               ],
             ),
           ] else ...<Widget>[
-            const _Label('الوزن (كجم)'),
+            _Label(tr(context, 'healthWeightKgLabel')),
             _TextField(
               controller: _weightValue,
               hint: '78.4',
@@ -1452,30 +1485,30 @@ class _MeasurementsScreenState extends State<MeasurementsScreen> {
               style: TextStyle(color: appPalette.red, fontSize: 11.5),
             ),
           ],
-          const SizedBox(height: 13),
+          SizedBox(height: 13),
           _PrimaryButton(
-            label: 'حفظ القياس',
+            label: tr(context, 'healthSaveMeasurement'),
             icon: Icons.check_rounded,
             busy: _saving,
             onPressed: _save,
           ),
         ],
       ),
-      const SizedBox(height: 10),
+      SizedBox(height: 10),
       _GhostButton(
-        label: 'اقرأ الاتجاه',
+        label: tr(context, 'healthReadTrend'),
         icon: Icons.auto_awesome_rounded,
         onPressed: _showTrend,
       ),
-      const SizedBox(height: 18),
-      const _SectionTitle('آخر القياسات'),
+      SizedBox(height: 18),
+      _SectionTitle(tr(context, 'healthLastMeasurements')),
       const SizedBox(height: 10),
       if (_listState != HealthLoadState.ready)
         HealthStateCard(
           state: _listState,
           onRetry: _load,
           message: _listState == HealthLoadState.empty
-              ? 'لا توجد قياسات مسجلة بعد.'
+              ? tr(context, 'healthNoMeasurements')
               : null,
         )
       else
@@ -1492,8 +1525,8 @@ class _MeasurementsScreenState extends State<MeasurementsScreen> {
               ),
           ],
         ),
-      const SizedBox(height: 14),
-      const _Note(text: 'هذا ليس تشخيصًا، والطبيب هو من يقرر.'),
+      SizedBox(height: 14),
+      _Note(text: tr(context, 'healthSafetyNote')),
     ]);
   }
 }
@@ -1526,36 +1559,37 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
   bool _saving = false;
 
   /// The suggestions each group offers above its free field.
-  static const Map<MedicalHistoryGroup, List<String>> _suggestions =
-      <MedicalHistoryGroup, List<String>>{
-        MedicalHistoryGroup.allergies: <String>[
-          'البنسلين',
-          'الفول السوداني',
-          'الأسبرين',
-          'حبوب اللقاح',
-          'المكسرات',
-        ],
-        MedicalHistoryGroup.conditions: <String>[
-          'ارتفاع ضغط الدم',
-          'السكري',
-          'الربو',
-          'الأنيميا',
-          'الغدة الدرقية',
-        ],
-        MedicalHistoryGroup.surgeries: <String>[
-          'استئصال الزائدة',
-          'عملية الغضروف',
-          'عملية العيون',
-          'عملية الفتق',
-        ],
-        MedicalHistoryGroup.family: <String>[
-          'السكري',
-          'ضغط الدم',
-          'أمراض القلب',
-          'السرطان',
-          'الفشل الكلوي',
-        ],
-      };
+  List<String> _suggestions(BuildContext context, MedicalHistoryGroup group) {
+    return switch (group) {
+      MedicalHistoryGroup.allergies => <String>[
+        tr(context, 'healthDemoPenicillin'),
+        tr(context, 'healthDemoPeanut'),
+        tr(context, 'healthDemoAspirin'),
+        tr(context, 'healthDemoPollen'),
+        tr(context, 'healthDemoNuts'),
+      ],
+      MedicalHistoryGroup.conditions => <String>[
+        tr(context, 'healthDemoHypertension'),
+        tr(context, 'healthDemoDiabetes'),
+        tr(context, 'healthDemoAsthma'),
+        tr(context, 'healthDemoAnemia'),
+        tr(context, 'healthDemoThyroid'),
+      ],
+      MedicalHistoryGroup.surgeries => <String>[
+        tr(context, 'healthDemoAppendix'),
+        tr(context, 'healthDemoCartilage'),
+        tr(context, 'healthDemoEyes'),
+        tr(context, 'healthDemoHernia'),
+      ],
+      MedicalHistoryGroup.family => <String>[
+        tr(context, 'healthDemoDiabetes'),
+        tr(context, 'healthDemoBloodPressure'),
+        tr(context, 'healthDemoHeart'),
+        tr(context, 'healthDemoCancer'),
+        tr(context, 'healthDemoKidney'),
+      ],
+    };
+  }
 
   @override
   void initState() {
@@ -1612,8 +1646,8 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(
-            content: Text('تعذّر حفظ التغيير.'),
+          SnackBar(
+            content: Text(tr(context, 'healthHistorySaveFailed')),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -1627,8 +1661,8 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
   Widget build(BuildContext context) {
     return _page(
       context,
-      'التاريخ المرضي',
-      'حساسية، أمراض مزمنة، عمليات، تاريخ عائلي',
+      tr(context, 'healthHistoryTitle'),
+      tr(context, 'healthHistorySubtitle'),
       <Widget>[
         if (_listState == HealthLoadState.loading ||
             _listState == HealthLoadState.error)
@@ -1637,7 +1671,7 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
           if (_listState == HealthLoadState.empty) ...<Widget>[
             HealthStateCard(
               state: HealthLoadState.empty,
-              message: 'لم تُضف عناصر بعد.',
+              message: tr(context, 'healthNoHistoryItems'),
             ),
             const SizedBox(height: 10),
           ],
@@ -1647,7 +1681,7 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
               child: _HistoryCard(
                 group: group,
                 items: _history.of(group),
-                suggestions: _suggestions[group] ?? const <String>[],
+                suggestions: _suggestions(context, group),
                 onAdd: (String text) =>
                     _change(_history.withAdded(group, text)),
                 onRemove: (String text) =>
@@ -1655,8 +1689,8 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
               ),
             ),
         ],
-        const SizedBox(height: 4),
-        const _Note(text: 'هذا ليس تشخيصًا، والطبيب هو من يقرر.'),
+        SizedBox(height: 4),
+        _Note(text: tr(context, 'healthSafetyNote')),
       ],
     );
   }
@@ -1690,29 +1724,30 @@ class _HistoryCardState extends State<_HistoryCard> {
     super.dispose();
   }
 
-  static const Map<MedicalHistoryGroup, (IconData, String, String)> _look =
-      <MedicalHistoryGroup, (IconData, String, String)>{
-        MedicalHistoryGroup.allergies: (
-          Icons.warning_amber_rounded,
-          'الحساسية',
-          'أضف حساسية',
-        ),
-        MedicalHistoryGroup.conditions: (
-          Icons.monitor_heart_rounded,
-          'أمراض مزمنة',
-          'أضف مرضًا مزمنًا',
-        ),
-        MedicalHistoryGroup.surgeries: (
-          Icons.local_hospital_rounded,
-          'عمليات سابقة',
-          'أضف عملية',
-        ),
-        MedicalHistoryGroup.family: (
-          Icons.groups_rounded,
-          'تاريخ عائلي',
-          'أضف حالة عائلية',
-        ),
-      };
+  (IconData, String, String) _lookup(BuildContext context) {
+    return switch (widget.group) {
+      MedicalHistoryGroup.allergies => (
+        Icons.warning_amber_rounded,
+        tr(context, 'healthAllergies'),
+        tr(context, 'healthAddAllergy'),
+      ),
+      MedicalHistoryGroup.conditions => (
+        Icons.monitor_heart_rounded,
+        tr(context, 'healthChronic'),
+        tr(context, 'healthAddChronic'),
+      ),
+      MedicalHistoryGroup.surgeries => (
+        Icons.local_hospital_rounded,
+        tr(context, 'healthSurgeries'),
+        tr(context, 'healthAddSurgery'),
+      ),
+      MedicalHistoryGroup.family => (
+        Icons.groups_rounded,
+        tr(context, 'healthFamily'),
+        tr(context, 'healthAddFamily'),
+      ),
+    };
+  }
 
   void _add(String text) {
     if (text.trim().isEmpty) return;
@@ -1723,7 +1758,7 @@ class _HistoryCardState extends State<_HistoryCard> {
 
   @override
   Widget build(BuildContext context) {
-    final (IconData icon, String title, String hint) = _look[widget.group]!;
+    final (IconData icon, String title, String hint) = _lookup(context);
     final Color color = switch (widget.group) {
       MedicalHistoryGroup.allergies => appPalette.red,
       MedicalHistoryGroup.conditions => appPalette.waterBlue,
@@ -1745,12 +1780,16 @@ class _HistoryCardState extends State<_HistoryCard> {
               child: Icon(icon, size: 19, color: color),
             ),
             const SizedBox(width: 10),
-            Text(
-              title,
-              style: TextStyle(
-                color: appPalette.text,
-                fontSize: 13.5,
-                fontWeight: FontWeight.w800,
+            Expanded(
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: appPalette.text,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
           ],
@@ -1781,8 +1820,8 @@ class _HistoryCardState extends State<_HistoryCard> {
                     borderRadius: BorderRadius.circular(13),
                   ),
                 ),
-                child: const Text(
-                  'إضافة',
+                child: Text(
+                  tr(context, 'healthAdd'),
                   style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
                 ),
               ),
@@ -1956,7 +1995,7 @@ class _MedicationRemindersScreenState
     final String dose = _dose.text.trim();
     if (name.isEmpty || dose.isEmpty || _times.isEmpty) {
       setState(
-        () => _formError = 'اكتب اسم الدواء وجرعته وموعدًا واحدًا على الأقل.',
+        () => _formError = tr(context, 'healthNeedMedicationFields'),
       );
       return;
     }
@@ -1981,15 +2020,15 @@ class _MedicationRemindersScreenState
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(
-            content: Text('تمت إضافة الدواء.'),
+          SnackBar(
+            content: Text(tr(context, 'healthMedicationAdded')),
             behavior: SnackBarBehavior.floating,
           ),
         );
     } catch (error) {
       AppLog.warn('lib/screens/health/health_screens.dart', error);
       if (!mounted) return;
-      setState(() => _formError = 'تعذّر حفظ الدواء. تحقّق من البيانات.');
+      setState(() => _formError = tr(context, 'healthMedicationSaveFailed'));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -2023,7 +2062,11 @@ class _MedicationRemindersScreenState
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
-            content: Text('تم تسجيل جرعة ${_clock(time)}.'),
+            content: Text(
+              trArgs(context, 'healthDoseLogged', <String>[
+                appLtr(_clock(time)),
+              ]),
+            ),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -2033,8 +2076,8 @@ class _MedicationRemindersScreenState
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(
-            content: Text('تعذّر تسجيل الجرعة.'),
+          SnackBar(
+            content: Text(tr(context, 'healthDoseSaveFailed')),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -2044,9 +2087,13 @@ class _MedicationRemindersScreenState
   Future<void> _delete(Medication medication) async {
     final bool confirmed = await appConfirmDestructive(
       context,
-      title: 'حذف الدواء',
-      message: 'سيُحذف ${medication.name} ومواعيده من التذكير.',
-      confirmLabel: 'حذف',
+      title: tr(context, 'healthDeleteMedication'),
+            message: trArgs(
+              context,
+              'healthDeleteMedicationBody',
+              <String>[medication.name],
+            ),
+      confirmLabel: tr(context, 'healthDelete'),
     );
     if (!confirmed) return;
     try {
@@ -2059,8 +2106,8 @@ class _MedicationRemindersScreenState
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(
-            content: Text('تعذّر حذف الدواء.'),
+          SnackBar(
+            content: Text(tr(context, 'healthDeleteMedicationFailed')),
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -2068,36 +2115,44 @@ class _MedicationRemindersScreenState
   }
 
   /// "دواء واحد" / "دواءان" / "3 أدوية" / "11 دواءً".
-  static String _countLabel(int count) {
-    if (count == 1) return 'دواء واحد';
-    if (count == 2) return 'دواءان';
-    if (count <= 10) return '$count أدوية';
-    return '$count دواءً';
+  String _countLabel(int count) {
+    if (count == 1) return tr(context, 'healthMedCountOne');
+    if (count == 2) return tr(context, 'healthMedCountTwo');
+    if (count <= 10) {
+      return trArgs(context, 'healthMedCountMany', <String>['$count']);
+    }
+    return trArgs(context, 'healthMedCountFew', <String>['$count']);
   }
 
   String _detail(Medication medication) {
     final String base = medication.detailText(_clock);
     final int taken = medication.takenToday(DateTime.now());
     if (taken == 0) return base;
-    return '$base · تم اليوم $taken من ${medication.times.length}';
+    return trArgs(context, 'healthMedicationDetailTaken', <String>[
+      base,
+      '$taken',
+      '${medication.times.length}',
+    ]);
   }
 
   @override
   Widget build(BuildContext context) {
     return _page(
       context,
-      'تذكير الأدوية',
-      '${_countLabel(_medications.length)} · تذكير لكل جرعة',
+      tr(context, 'healthMedsTitle'),
+      trArgs(context, 'healthMedsSubtitle', <String>[
+        _countLabel(_medications.length),
+      ]),
       <Widget>[
         _Card(
           children: <Widget>[
-            const _Label('الدواء'),
-            _TextField(controller: _name, hint: 'مثال: فيتامين د 1000'),
-            const SizedBox(height: 11),
-            const _Label('الجرعة'),
-            _TextField(controller: _dose, hint: 'حبة واحدة'),
-            const SizedBox(height: 11),
-            const _Label('المواعيد'),
+            _Label(tr(context, 'healthMedicationLabel')),
+            _TextField(controller: _name, hint: tr(context, 'healthMedicationHint')),
+            SizedBox(height: 11),
+            _Label(tr(context, 'healthDoseLabel')),
+            _TextField(controller: _dose, hint: tr(context, 'healthDoseExample')),
+            SizedBox(height: 11),
+            _Label(tr(context, 'healthTimesLabel')),
             Wrap(
               spacing: 7,
               runSpacing: 7,
@@ -2110,15 +2165,15 @@ class _MedicationRemindersScreenState
                     onTap: () => setState(() => _times.remove(time)),
                   ),
                 _Chip(
-                  label: 'إضافة موعد',
+                  label: tr(context, 'healthAddTime'),
                   icon: Icons.add_rounded,
                   onTap: _addTime,
                 ),
               ],
             ),
-            const SizedBox(height: 11),
-            const _Label('ملاحظة'),
-            _TextField(controller: _note, hint: 'بعد الأكل'),
+            SizedBox(height: 11),
+            _Label(tr(context, 'healthNoteLabel')),
+            _TextField(controller: _note, hint: tr(context, 'healthNoteExample')),
             if (_formError != null) ...<Widget>[
               const SizedBox(height: 10),
               Text(
@@ -2126,24 +2181,24 @@ class _MedicationRemindersScreenState
                 style: TextStyle(color: appPalette.red, fontSize: 11.5),
               ),
             ],
-            const SizedBox(height: 13),
+            SizedBox(height: 13),
             _PrimaryButton(
-              label: 'إضافة دواء',
+              label: tr(context, 'healthAddMedication'),
               icon: Icons.add_rounded,
               busy: _saving,
               onPressed: _add,
             ),
           ],
         ),
-        const SizedBox(height: 18),
-        const _SectionTitle('أدويتك'),
+        SizedBox(height: 18),
+        _SectionTitle(tr(context, 'healthYourMedications')),
         const SizedBox(height: 10),
         if (_listState != HealthLoadState.ready)
           HealthStateCard(
             state: _listState,
             onRetry: _load,
             message: _listState == HealthLoadState.empty
-                ? 'لم تُضف أدوية بعد.'
+                ? tr(context, 'healthNoMedications')
                 : null,
           )
         else
@@ -2162,8 +2217,8 @@ class _MedicationRemindersScreenState
                 ),
             ],
           ),
-        const SizedBox(height: 14),
-        const _Note(text: 'هذا ليس تشخيصًا، والطبيب هو من يقرر.'),
+        SizedBox(height: 14),
+        _Note(text: tr(context, 'healthSafetyNote')),
       ],
     );
   }
@@ -2174,41 +2229,41 @@ class _MedicationRemindersScreenState
 // ---------------------------------------------------------------------------
 
 class DrugGuideScreen extends StatelessWidget {
-  const DrugGuideScreen({super.key});
+  DrugGuideScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return _page(context, 'دليل الدواء', 'اكتب العرض الذي تشكو منه', <Widget>[
+    return _page(context, tr(context, 'healthGuideTitle'), tr(context, 'healthGuideSubtitle'), <Widget>[
       _Card(
         children: <Widget>[
-          const _Input(
-            value: 'اكتب عرضك، مثال: صداع',
+          _Input(
+            value: tr(context, 'healthGuideHint'),
             muted: true,
             trailing: Icons.search_rounded,
             height: 50,
           ),
           const SizedBox(height: 11),
-          const _PrimaryButton(
-            label: 'اعرض الخيارات',
+          _PrimaryButton(
+            label: tr(context, 'healthShowOptions'),
             icon: Icons.search_rounded,
           ),
         ],
       ),
-      const SizedBox(height: 18),
-      const _SectionTitle('مواضيع جاهزة'),
-      const SizedBox(height: 10),
+      SizedBox(height: 18),
+      _SectionTitle(tr(context, 'healthTopics')),
+      SizedBox(height: 10),
       Wrap(
         spacing: 8,
         runSpacing: 8,
-        children: const <Widget>[
-          _Chip(label: 'زكام'),
-          _Chip(label: 'صداع'),
-          _Chip(label: 'مغص'),
-          _Chip(label: 'حساسية'),
-          _Chip(label: 'ألم ظهر'),
-          _Chip(label: 'ألم أعصاب'),
-          _Chip(label: 'فيتامين C'),
-          _Chip(label: 'مزيد من المواضيع', icon: Icons.add_rounded),
+        children: <Widget>[
+          _Chip(label: tr(context, 'healthTopicCold')),
+          _Chip(label: tr(context, 'healthTopicHeadache')),
+          _Chip(label: tr(context, 'healthTopicCramps')),
+          _Chip(label: tr(context, 'healthTopicAllergy')),
+          _Chip(label: tr(context, 'healthTopicBackPain')),
+          _Chip(label: tr(context, 'healthTopicNervePain')),
+          _Chip(label: tr(context, 'healthTopicVitaminC')),
+          _Chip(label: tr(context, 'healthMoreTopics'), icon: Icons.add_rounded),
         ],
       ),
       const SizedBox(height: 18),
@@ -2221,10 +2276,10 @@ class DrugGuideScreen extends StatelessWidget {
                 size: 18,
                 color: appPalette.accent,
               ),
-              const SizedBox(width: 8),
+              SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'خيارات بدون وصفة، مع التحذيرات ومتى تراجع الطبيب. الدليل يدلّك ولا يصف لك دواءً.',
+                  tr(context, 'healthGuideNote'),
                   style: TextStyle(
                     color: appPalette.text,
                     fontSize: 12,

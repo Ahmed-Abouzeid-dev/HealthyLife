@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../app/app_palette.dart';
+import '../../app/app_strings.dart';
+import '../../widgets/app_page_header.dart';
+import '../common/app_format.dart';
 import '../sleep/sleep_home_screen.dart';
 import 'health_screens.dart';
 
@@ -15,133 +18,106 @@ class HealthHomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    String t(String en, String ar) => isArabic ? ar : en;
-
-    return SafeArea(
-      bottom: false,
-      child: SingleChildScrollView(
-        physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        t('Health', 'صحة'),
-                        style: TextStyle(
-                          color: appPalette.text,
-                          fontSize: 19,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.3,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        t(
-                          'Sleep, labs, measurements and medications',
-                          'النوم والتحاليل والقياسات والأدوية',
-                        ),
-                        style: TextStyle(
-                          color: appPalette.muted,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
+    return Scaffold(
+      backgroundColor: appPalette.background,
+      appBar: AppPageHeader(
+        title: tr(context, 'healthTabTitle'),
+        subtitle: tr(context, 'healthTabSubtitle'),
+        onBack: onBack,
+        showBack: onBack != null,
+      ),
+      body: SafeArea(
+        bottom: false,
+        child: SingleChildScrollView(
+          physics: const BouncingScrollPhysics(),
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 10, 16, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              _SectionCard(
+                icon: Icons.bedtime_rounded,
+                color: appPalette.purple,
+                title: tr(context, 'healthSleepTitle'),
+                value: tr(context, 'healthSleepValue'),
+                detail: tr(context, 'healthSleepDetail'),
+                onTap: () => _open(context, SleepHomeScreen()),
+              ),
+              const SizedBox(height: 10),
+              _SectionCard(
+                icon: Icons.science_rounded,
+                color: appPalette.orange,
+                title: tr(context, 'healthLabsTitle'),
+                value: tr(context, 'healthLabsValue'),
+                detail: tr(context, 'healthLabsDetail'),
+                onTap: () => _open(context, LabReadingScreen()),
+              ),
+              const SizedBox(height: 10),
+              _SectionCard(
+                icon: Icons.monitor_heart_rounded,
+                color: appPalette.waterBlue,
+                title: tr(context, 'healthMeasurementsTitle'),
+                value: appLtr('120/80 · 96'),
+                detail: tr(context, 'healthMeasurementsDetail'),
+                onTap: () => _open(context, MeasurementsScreen()),
+              ),
+              const SizedBox(height: 10),
+              _SectionCard(
+                icon: Icons.assignment_rounded,
+                color: appPalette.purple,
+                title: tr(context, 'healthHistoryTitle'),
+                value: tr(context, 'healthHistoryValue'),
+                detail: tr(context, 'healthHistoryDetail'),
+                onTap: () => _open(context, MedicalHistoryScreen()),
+              ),
+              const SizedBox(height: 10),
+              _SectionCard(
+                icon: Icons.medication_rounded,
+                color: appPalette.green,
+                title: tr(context, 'healthMedsTitle'),
+                value: tr(context, 'healthMedsValue'),
+                detail: tr(context, 'healthMedsDetail'),
+                onTap: () => _open(context, MedicationRemindersScreen()),
+              ),
+              const SizedBox(height: 10),
+              _SectionCard(
+                icon: Icons.local_pharmacy_rounded,
+                color: appPalette.accent,
+                title: tr(context, 'healthGuideTitle'),
+                value: tr(context, 'healthGuideValue'),
+                detail: tr(context, 'healthGuideDetail'),
+                onTap: () => _open(context, DrugGuideScreen()),
+              ),
+              const SizedBox(height: 14),
+              Container(
+                padding: const EdgeInsets.all(11),
+                decoration: BoxDecoration(
+                  color: appPalette.tintBlue,
+                  borderRadius: BorderRadius.circular(14),
                 ),
-                if (onBack != null)
-                  IconButton(
-                    onPressed: onBack,
-                    visualDensity: VisualDensity.compact,
-                    icon: Icon(
-                      Icons.arrow_back_rounded,
-                      size: 22,
-                      color: appPalette.muted,
+                child: Row(
+                  children: <Widget>[
+                    Icon(
+                      Icons.shield_outlined,
+                      size: 16,
+                      color: appPalette.accent,
                     ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            _SectionCard(
-              icon: Icons.bedtime_rounded,
-              color: appPalette.purple,
-              title: t('Sleep', 'النوم'),
-              value: t('7 h 20 m', '7 ساعات و20 دقيقة'),
-              detail: t('Sleep goal: 8 h', 'هدف النوم: 8 ساعات'),
-              onTap: () => _open(context, SleepHomeScreen()),
-            ),
-            const SizedBox(height: 10),
-            _SectionCard(
-              icon: Icons.science_rounded,
-              color: appPalette.orange,
-              title: t('Lab reading', 'قراءة التحاليل'),
-              value: t('Image or numbers', 'صورة أو أرقام'),
-              detail: t(
-                'Read every result with its range',
-                'اقرأ كل تحليل بمداه وشرحه',
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        tr(context, 'healthSafetyNote'),
+                        style: TextStyle(
+                          color: appPalette.accent,
+                          fontSize: 11,
+                          height: 1.35,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              onTap: () => _open(context, const LabReadingScreen()),
-            ),
-            const SizedBox(height: 10),
-            _SectionCard(
-              icon: Icons.monitor_heart_rounded,
-              color: appPalette.waterBlue,
-              title: t('Measurements', 'متابعة القياسات'),
-              value: '120/80 · 96',
-              detail: t(
-                'Blood pressure, sugar and weight',
-                'الضغط والسكر والوزن',
-              ),
-              onTap: () => _open(context, const MeasurementsScreen()),
-            ),
-            const SizedBox(height: 10),
-            _SectionCard(
-              icon: Icons.assignment_rounded,
-              color: appPalette.purple,
-              title: t('Medical history', 'التاريخ المرضي'),
-              value: t('4 groups', '4 مجموعات'),
-              detail: t(
-                'Allergies, chronic, surgeries, family',
-                'حساسية، مزمنة، عمليات، تاريخ عائلي',
-              ),
-              onTap: () => _open(context, const MedicalHistoryScreen()),
-            ),
-            const SizedBox(height: 10),
-            _SectionCard(
-              icon: Icons.medication_rounded,
-              color: appPalette.green,
-              title: t('Medication reminders', 'تذكير الأدوية'),
-              value: t('3 medications', '3 أدوية'),
-              detail: t(
-                'A reminder for every dose',
-                'تذكير لكل جرعة في موعدها',
-              ),
-              onTap: () => _open(context, const MedicationRemindersScreen()),
-            ),
-            const SizedBox(height: 10),
-            _SectionCard(
-              icon: Icons.local_pharmacy_rounded,
-              color: appPalette.accent,
-              title: t('Drug guide', 'دليل الدواء'),
-              value: t('Search by symptom', 'ابحث بالعرض'),
-              detail: t(
-                'Over-the-counter options and warnings',
-                'خيارات بدون وصفة وتحذيرات',
-              ),
-              onTap: () => _open(context, const DrugGuideScreen()),
-            ),
-            const SizedBox(height: 14),
-            _Note(text: t(
-              'This is not a diagnosis. Your doctor decides.',
-              'هذا ليس تشخيصًا، والطبيب هو من يقرر.',
-            )),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -150,44 +126,6 @@ class HealthHomeScreen extends StatelessWidget {
   void _open(BuildContext context, Widget screen) {
     Navigator.of(context).push<void>(
       MaterialPageRoute<void>(builder: (_) => screen),
-    );
-  }
-}
-
-class _Note extends StatelessWidget {
-  const _Note({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(11),
-      decoration: BoxDecoration(
-        color: appPalette.tintBlue,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Row(
-        children: <Widget>[
-          Icon(
-            Icons.shield_outlined,
-            size: 16,
-            color: appPalette.accent,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              text,
-              style: TextStyle(
-                color: appPalette.accent,
-                fontSize: 11,
-                height: 1.35,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }
