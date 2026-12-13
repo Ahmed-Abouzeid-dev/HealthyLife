@@ -370,6 +370,7 @@ const Map<String, List<String>> appStringsEL = <String, List<String>>{
   'coachVoiceUnclear': [
     'The recording was not clear. Try again, or type it.',
     'التسجيل غير واضح. أعد المحاولة أو اكتب ما تريد.',
+  ],
   'waterDailyTarget': ['Your daily water target', 'توصية الماء اليومية'],
   'waterTargetLoading': ['Working out your target...', 'جارٍ حساب توصيتك...'],
   'waterTargetMissingProfile': [
