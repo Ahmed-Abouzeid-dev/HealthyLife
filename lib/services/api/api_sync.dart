@@ -32,6 +32,31 @@ class ApiSync {
 
   static const Duration retryDelay = Duration(milliseconds: 300);
 
+  /// Runs [call] when someone is signed in and hands back its answer, so a
+  /// caller that needs something out of the body (a row's id) can read it.
+  /// Null when nobody is signed in or the call failed.
+  Future<ApiResponse?> attemptValue(
+    String where,
+    Future<ApiResponse> Function(ApiClient client) call,
+  ) async {
+    if (!isSignedIn) return null;
+    for (int attempt = 1; ; attempt++) {
+      try {
+        return await call(client);
+      } on ApiException catch (error) {
+        AppLog.warn('lib/services/api/api_sync.dart $where', error);
+        if (error.failure != ApiFailure.network ||
+            attempt >= networkAttempts) {
+          return null;
+        }
+        await Future<void>.delayed(retryDelay);
+      } catch (error) {
+        AppLog.warn('lib/services/api/api_sync.dart $where', error);
+        return null;
+      }
+    }
+  }
+
   /// Runs [call] when someone is signed in, and never throws.
   Future<void> attempt(
     String where,

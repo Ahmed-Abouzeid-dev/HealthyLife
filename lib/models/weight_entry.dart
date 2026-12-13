@@ -11,9 +11,16 @@ class WeightEntry {
     required this.recordedAt,
     required this.createdAt,
     required this.updatedAt,
+    this.serverId,
   });
 
   final String id;
+
+  /// The row's id on the account, once the measurement has been sent and the
+  /// account listed it back. Null means the measurement lives only on the
+  /// device, so there is nothing on the server to edit or delete.
+  final int? serverId;
+
   final double weightKg;
   final DateTime recordedAt;
   final DateTime createdAt;
@@ -23,12 +30,14 @@ class WeightEntry {
     double? weightKg,
     DateTime? recordedAt,
     DateTime? updatedAt,
+    int? serverId,
   }) => WeightEntry(
     id: id,
     weightKg: weightKg ?? this.weightKg,
     recordedAt: recordedAt ?? this.recordedAt,
     createdAt: createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
+    serverId: serverId ?? this.serverId,
   );
 
   Map<String, dynamic> toJson() => <String, dynamic>{
@@ -37,6 +46,7 @@ class WeightEntry {
     'recordedAt': recordedAt.toIso8601String(),
     'createdAt': createdAt.toIso8601String(),
     'updatedAt': updatedAt.toIso8601String(),
+    if (serverId != null) 'serverId': serverId,
   };
 
   factory WeightEntry.fromJson(Map<String, dynamic> json) {
@@ -51,6 +61,9 @@ class WeightEntry {
       recordedAt: recordedAt,
       createdAt: createdAt,
       updatedAt: updatedAt,
+      serverId: json['serverId'] is num
+          ? (json['serverId'] as num).toInt()
+          : null,
     );
   }
 }
