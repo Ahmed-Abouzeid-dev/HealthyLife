@@ -1,7 +1,10 @@
 import '../../models/vitals.dart';
 import '../blood_sugar_repository.dart';
 import '../local_blood_sugar_repository.dart';
+import '../app_feedback.dart';
+import '../vitals_delete_outcome.dart';
 import 'api_client.dart';
+import 'api_exception.dart';
 import 'api_routes.dart';
 import 'api_sync.dart';
 
@@ -51,5 +54,71 @@ class ServerBloodSugarRepository implements BloodSugarRepository {
       ),
     );
     return reading;
+  }
+
+  @override
+  Future<VitalsDeleteOutcome> deleteReading(String id) async {
+    BloodSugarReading? reading;
+    for (final BloodSugarReading row in await _local.getReadings()) {
+      if (row.id == id) reading = row;
+    }
+    if (reading == null) return VitalsDeleteOutcome.deleted;
+    if (!_sync.isSignedIn) {
+      await _local.deleteReading(id);
+      return VitalsDeleteOutcome.deleted;
+    }
+    final int? serverId = await _serverIdFor(reading);
+    if (serverId == null) {
+      await _local.deleteReading(id);
+      return VitalsDeleteOutcome.deleted;
+    }
+    try {
+      final ApiResponse response = await _sync.client.delete(
+        ApiRoutes.bloodSugarEntry(serverId),
+        authenticated: true,
+      );
+      if (response.json['data'] == true) {
+        await _local.deleteReading(id);
+        return VitalsDeleteOutcome.deleted;
+      }
+      return VitalsDeleteOutcome.failed;
+    } on ApiException catch (error) {
+      if (error.statusCode == 400) {
+        await _local.deleteReading(id);
+        return VitalsDeleteOutcome.notFound;
+      }
+      AppLog.warn('lib/services/api/server_blood_sugar_repository.dart', error);
+      return VitalsDeleteOutcome.failed;
+    }
+  }
+
+  /// The row id on the account for this reading, matched by the moment it was
+  /// measured and its value.
+  Future<int?> _serverIdFor(BloodSugarReading reading) async {
+    final ApiResponse? response = await _sync.attemptValue(
+      'sugar.rows',
+      (ApiClient client) => client.get(
+        ApiRoutes.bloodSugar,
+        authenticated: true,
+      ),
+    );
+    final Object? body = response?.body;
+    final Object? data = body is Map ? body['data'] : body;
+    if (data is! List) return null;
+    for (final Object? row in data) {
+      if (row is! Map) continue;
+      final Object? id = row['id'];
+      final Object? value = row['value'];
+      final Object? measuredAt = row['measuredAt'];
+      if (id is! num || value is! num || measuredAt is! String) continue;
+      final DateTime? at = DateTime.tryParse(measuredAt);
+      if (at == null) continue;
+      final bool sameMoment =
+          at.toUtc().difference(reading.measuredAt.toUtc()).inSeconds.abs() <= 1;
+      if (sameMoment && (value.toDouble() - reading.value).abs() < 0.05) {
+        return id.toInt();
+      }
+    }
+    return null;
   }
 }

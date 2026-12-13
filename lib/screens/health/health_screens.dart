@@ -15,6 +15,7 @@ import '../../models/vitals_assessment.dart';
 import '../../models/weight_entry.dart';
 import '../../services/app_feedback.dart';
 import '../../services/blood_pressure_repository.dart';
+import '../../services/vitals_delete_outcome.dart';
 import '../../services/blood_sugar_repository.dart';
 import '../../services/medical_history_repository.dart';
 import '../../services/api/api_exception.dart';
@@ -1152,6 +1153,7 @@ class _MeasurementItem {
     this.badge,
     this.badgeColor,
     this.reading,
+    this.onDelete,
   });
 
   final IconData icon;
@@ -1164,6 +1166,9 @@ class _MeasurementItem {
 
   /// What to send to the analyzer when the row is tapped.
   final VitalReadingInput? reading;
+
+  /// Deletes the reading: the account first, then the device.
+  final Future<void> Function()? onDelete;
 }
 
 class MeasurementsScreen extends StatefulWidget {
@@ -1270,6 +1275,82 @@ class _MeasurementsScreenState extends State<MeasurementsScreen> {
       if (!mounted) return;
       setState(() => _listState = HealthLoadState.error);
     }
+  }
+
+  /// Deletes a pressure reading: the account is asked first, and the row only
+  /// leaves the screen when the account says it is gone.
+  Future<void> _deletePressure(BloodPressureReading reading) async {
+    if (!await _confirmDeleteReading(reading.valueText, reading.measuredAt)) {
+      return;
+    }
+    await _applyDelete(() => _pressure.deleteReading(reading.id));
+  }
+
+  Future<void> _deleteSugar(BloodSugarReading reading) async {
+    if (!await _confirmDeleteReading(
+      reading.valueText,
+      reading.measuredAt,
+    )) {
+      return;
+    }
+    await _applyDelete(() => _sugar.deleteReading(reading.id));
+  }
+
+  Future<bool> _confirmDeleteReading(String value, DateTime at) async {
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) => AlertDialog(
+        title: Text(tr(context, 'deleteThisMeasurement')),
+        content: Text('${appLtr(value)} · ${_when(at)}'),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(tr(context, 'cancel')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(tr(context, 'delete')),
+          ),
+        ],
+      ),
+    );
+    return confirmed == true;
+  }
+
+  /// One place for the three answers the account can give.
+  Future<void> _applyDelete(
+    Future<VitalsDeleteOutcome> Function() delete,
+  ) async {
+    final VitalsDeleteOutcome outcome = await delete();
+    if (!mounted) return;
+    if (outcome == VitalsDeleteOutcome.failed) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(tr(context, 'healthReadingDeleteFailed')),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      return;
+    }
+    await _load();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            tr(
+              context,
+              outcome == VitalsDeleteOutcome.notFound
+                  ? 'healthReadingNotFound'
+                  : 'healthMeasurementDeleted',
+            ),
+          ),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
   }
 
   Future<void> _pickDate() async {
@@ -1428,6 +1509,7 @@ class _MeasurementsScreenState extends State<MeasurementsScreen> {
           at: reading.measuredAt,
           badge: badge.$1,
           badgeColor: badge.$2,
+          onDelete: () => _deletePressure(reading),
           reading: VitalReadingInput.pressure(
             date: reading.measuredAt,
             systolic: reading.systolic,
@@ -1450,6 +1532,7 @@ class _MeasurementsScreenState extends State<MeasurementsScreen> {
           at: reading.measuredAt,
           badge: badge.$1,
           badgeColor: badge.$2,
+          onDelete: () => _deleteSugar(reading),
           reading: VitalReadingInput.sugar(
             date: reading.measuredAt,
             value: reading.value,
@@ -1823,6 +1906,9 @@ class _MeasurementsScreenState extends State<MeasurementsScreen> {
                 onTap: item.reading == null
                     ? null
                     : () => unawaited(_interpret(item.reading!)),
+                onDelete: item.onDelete == null
+                    ? null
+                    : () => unawaited(item.onDelete!()),
               ),
           ],
         ),
