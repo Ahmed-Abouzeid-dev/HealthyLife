@@ -6,7 +6,10 @@ import '../../app/app_palette.dart';
 import '../../app/app_strings.dart';
 import '../../models/coach_chat.dart';
 import '../../services/api/api_exception.dart';
+import '../../models/voice_reading.dart';
 import '../../services/coach_chat_repository.dart';
+import '../../services/coach_voice_recorder.dart';
+import '../../services/coach_voice_repository.dart';
 import '../../services/profile_data_store.dart';
 import '../../services/repositories.dart';
 import '../../widgets/app_page_header.dart';
@@ -17,10 +20,19 @@ import '../../widgets/app_page_header.dart';
 /// screen shows a clear sending state and waits. The screen has a route but no
 /// button opens it yet: where the coach lives in the app is still open.
 class CoachChatScreen extends StatefulWidget {
-  const CoachChatScreen({super.key, this.repository});
+  const CoachChatScreen({
+    super.key,
+    this.repository,
+    this.voiceRepository,
+    this.recorder,
+  });
 
   /// The chat the tests hand in; the app builds the server one.
   final CoachChatRepository? repository;
+
+  /// The voice route, and the microphone behind it.
+  final CoachVoiceRepository? voiceRepository;
+  final CoachVoiceRecorder? recorder;
 
   /// The route, so a future entry point only has to push it.
   static Route<void> route({CoachChatRepository? repository}) =>
@@ -35,6 +47,20 @@ class CoachChatScreen extends StatefulWidget {
 class _CoachChatScreenState extends State<CoachChatScreen> {
   late final CoachChatRepository _repository =
       widget.repository ?? createCoachChatRepository();
+  late final CoachVoiceRepository _voice =
+      widget.voiceRepository ?? createCoachVoiceRepository();
+  late final CoachVoiceRecorder _recorder =
+      widget.recorder ?? DeviceCoachVoiceRecorder();
+
+  /// The voice entry: whether the service can transcribe, whether a recording
+  /// is running, and what it heard before anything is saved.
+  bool? _voiceAvailable;
+  bool _voiceChecking = false;
+  bool _recording = false;
+  bool _reading = false;
+  String _recordedPath = '';
+  String _voiceError = '';
+  VoiceReading? _heard;
 
   final TextEditingController _input = TextEditingController();
   final ScrollController _scroll = ScrollController();
@@ -42,7 +68,6 @@ class _CoachChatScreenState extends State<CoachChatScreen> {
   final List<CoachMessage> _messages = <CoachMessage>[];
   List<String> _suggestions = const <String>[];
   CoachProfile? _profile;
-  CoachToday? _today;
 
   bool _loading = true;
   bool _sending = false;
@@ -83,11 +108,6 @@ class _CoachChatScreenState extends State<CoachChatScreen> {
       _profile = _profileFrom(profile);
     } catch (_) {
       // A profile that cannot be read only means a greeting without a name.
-    }
-    try {
-      _today = await _repository.today();
-    } catch (_) {
-      _today = null;
     }
     try {
       final CoachWelcome welcome = await _repository.welcome(
@@ -144,6 +164,8 @@ class _CoachChatScreenState extends State<CoachChatScreen> {
     final String text = (preset ?? _input.text).trim();
     if (text.isEmpty || _sending || _blocked) return;
     _input.clear();
+    // Taken before the new message is added: history is what came before it.
+    final List<CoachHistoryTurn> history = _history();
     setState(() {
       _messages.add(CoachMessage(fromCoach: false, text: text));
       _suggestions = const <String>[];
@@ -157,7 +179,7 @@ class _CoachChatScreenState extends State<CoachChatScreen> {
         message: text,
         lang: _lang,
         profile: _profile,
-        today: _today,
+        history: history,
       );
       if (!mounted) return;
       setState(() {
@@ -181,6 +203,20 @@ class _CoachChatScreenState extends State<CoachChatScreen> {
     }
   }
 
+  /// The last 20 turns of the conversation, so a follow-up has the turn it
+  /// answers next to it.
+  List<CoachHistoryTurn> _history() {
+    final List<CoachMessage> tail = _messages.length > 20
+        ? _messages.sublist(_messages.length - 20)
+        : _messages;
+    return tail
+        .map(
+          (CoachMessage message) =>
+              CoachHistoryTurn(fromCoach: message.fromCoach, text: message.text),
+        )
+        .toList(growable: false);
+  }
+
   String _messageFor(Object error) {
     if (error is ApiException) {
       return switch (error.failure) {
@@ -192,6 +228,161 @@ class _CoachChatScreenState extends State<CoachChatScreen> {
       };
     }
     return tr(context, 'coachFailed');
+  }
+
+  /// Asks the service whether it can transcribe. The first call can take a
+  /// long time while the service warms up, so the button shows a spinner and
+  /// the rest of the screen stays usable.
+  Future<void> _checkVoice() async {
+    if (_voiceChecking || _recording) return;
+    setState(() {
+      _voiceChecking = true;
+      _voiceError = '';
+    });
+    try {
+      final VoiceStatus status = await _voice.status();
+      if (!mounted) return;
+      setState(() {
+        _voiceChecking = false;
+        _voiceAvailable = status.available;
+        _voiceError = status.available ? '' : tr(context, 'coachVoiceOff');
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _voiceChecking = false;
+        _voiceAvailable = false;
+        _voiceError = error is ApiException
+            ? _messageFor(error)
+            : tr(context, 'coachVoiceOff');
+      });
+    }
+  }
+
+  Future<void> _startRecording() async {
+    if (_recording || _reading || _sending) return;
+    if (_voiceAvailable == null) {
+      await _checkVoice();
+      if (!mounted || _voiceAvailable != true) return;
+    }
+    if (_voiceAvailable != true) return;
+    setState(() => _voiceError = '');
+    try {
+      if (!await _recorder.hasPermission()) {
+        if (!mounted) return;
+        setState(() => _voiceError = tr(context, 'coachVoiceNoPermission'));
+        return;
+      }
+      final String path = await _recorder.start();
+      if (!mounted) return;
+      setState(() {
+        _recording = true;
+        _recordedPath = path;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _voiceError = tr(context, 'coachVoiceFailed'));
+    }
+  }
+
+  Future<void> _stopRecording() async {
+    if (!_recording) return;
+    setState(() => _recording = false);
+    String? path;
+    try {
+      path = await _recorder.stop();
+    } catch (_) {
+      path = null;
+    }
+    final String file = path ?? _recordedPath;
+    if (!mounted) return;
+    if (file.isEmpty) {
+      setState(() => _voiceError = tr(context, 'coachVoiceFailed'));
+      return;
+    }
+    await _readRecording(file);
+  }
+
+  Future<void> _cancelRecording() async {
+    if (!_recording) return;
+    setState(() => _recording = false);
+    await _recorder.cancel();
+    if (!mounted) return;
+    setState(() => _recordedPath = '');
+  }
+
+  /// Sends the recording with `dry_run`: nothing is saved, the service only
+  /// says what it heard.
+  Future<void> _readRecording(String path) async {
+    setState(() {
+      _reading = true;
+      _voiceError = '';
+      _heard = null;
+    });
+    try {
+      final DateTime now = DateTime.now();
+      final String day =
+          '${now.year.toString().padLeft(4, '0')}-'
+          '${now.month.toString().padLeft(2, '0')}-'
+          '${now.day.toString().padLeft(2, '0')}';
+      final VoiceReading reading = await _voice.read(
+        filePath: path,
+        lang: _lang,
+        day: day,
+      );
+      if (!mounted) return;
+      setState(() {
+        _reading = false;
+        _heard = reading;
+        if (!reading.understood) {
+          _voiceError = tr(context, 'coachVoiceUnclear');
+        }
+      });
+    } catch (error) {
+      if (!mounted) return;
+      // 404 means the backend does not carry the audio route yet: that is the
+      // service being off, not a recording that failed, so the mic goes off
+      // with the plain reason instead of asking for a retry that cannot work.
+      final bool missingRoute =
+          error is ApiException && error.statusCode == 404;
+      final bool tooLarge = error is VoiceTooLargeException;
+      setState(() {
+        _reading = false;
+        if (tooLarge) {
+          _voiceError = tr(context, 'coachVoiceTooLarge');
+        } else if (missingRoute) {
+          _voiceAvailable = false;
+          _voiceError = tr(context, 'coachVoiceOff');
+        } else {
+          _voiceError = error is ApiException
+              ? _messageFor(error)
+              : tr(context, 'coachVoiceFailed');
+        }
+      });
+    }
+  }
+
+  /// The person confirmed what was heard: it goes into the conversation as
+  /// their own words, and the recording is dropped.
+  Future<void> _confirmHeard() async {
+    final VoiceReading? heard = _heard;
+    if (heard == null) return;
+    setState(() {
+      _heard = null;
+      _recordedPath = '';
+    });
+    final String words = heard.transcript.isNotEmpty
+        ? heard.transcript
+        : tr(context, 'coachVoiceConfirmed');
+    await _send(words);
+  }
+
+  void _discardHeard() {
+    setState(() {
+      _heard = null;
+      _recordedPath = '';
+      _voiceError = '';
+    });
   }
 
   void _scrollToEnd() {
@@ -242,6 +433,14 @@ class _CoachChatScreenState extends State<CoachChatScreen> {
                         for (final CoachMessage message in _messages)
                           _bubble(message),
                         if (_sending) _typing(),
+                        if (_reading)
+                          _voiceLine(
+                            tr(context, 'coachVoiceReading'),
+                            busy: true,
+                          ),
+                        if (_voiceError.isNotEmpty)
+                          _voiceLine(_voiceError, error: true),
+                        if (_heard != null) _heardCard(_heard!),
                         if (_error.isNotEmpty) _errorCard(),
                         if (_blocked) ...<Widget>[
                           const SizedBox(height: 10),
@@ -403,6 +602,113 @@ class _CoachChatScreenState extends State<CoachChatScreen> {
     );
   }
 
+  /// A line about the voice entry: reading, an error, or why it is off.
+  Widget _voiceLine(String text, {bool busy = false, bool error = false}) {
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(bottom: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          if (busy)
+            const Padding(
+              padding: EdgeInsets.only(top: 2),
+              child: SizedBox(
+                width: 14,
+                height: 14,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            )
+          else
+            Icon(
+              error ? Icons.info_outline_rounded : Icons.mic_none_rounded,
+              size: 16,
+              color: appPalette.muted,
+            ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(
+                color: appPalette.muted,
+                fontSize: 12.5,
+                height: 1.5,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// What the service heard, before anything is saved.
+  Widget _heardCard(VoiceReading heard) {
+    final String numbers = <String>[
+      if (heard.kcal != null)
+        '${heard.kcal!.round()} ${tr(context, 'unitKcal')}',
+      if (heard.proteinG != null)
+        '${heard.proteinG!.round()} ${tr(context, 'proteinG')}',
+      if (heard.waterMl != null)
+        '${heard.waterMl!.round()} ${tr(context, 'ml')}',
+    ].join(' · ');
+    return Container(
+      margin: const EdgeInsetsDirectional.only(bottom: 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: appPalette.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: appPalette.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            tr(context, 'coachVoiceHeard'),
+            style: TextStyle(
+              color: appPalette.text,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          if (heard.transcript.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 6),
+            Text(
+              heard.transcript,
+              style: TextStyle(
+                color: appPalette.text,
+                fontSize: 14,
+                height: 1.5,
+              ),
+            ),
+          ],
+          if (heard.entryName.isNotEmpty || numbers.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 6),
+            Text(
+              <String>[
+                if (heard.entryName.isNotEmpty) heard.entryName,
+                if (numbers.isNotEmpty) numbers,
+              ].join(' · '),
+              style: TextStyle(color: appPalette.muted, fontSize: 12.5),
+            ),
+          ],
+          const SizedBox(height: 10),
+          Row(
+            children: <Widget>[
+              TextButton.icon(
+                onPressed: heard.understood ? _confirmHeard : null,
+                icon: const Icon(Icons.check_rounded, size: 18),
+                label: Text(tr(context, 'coachVoiceConfirm')),
+              ),
+              TextButton(
+                onPressed: _discardHeard,
+                child: Text(tr(context, 'coachVoiceDiscard')),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _composer() {
     final bool enabled = !_blocked && !_sending;
     return Container(
@@ -413,6 +719,40 @@ class _CoachChatScreenState extends State<CoachChatScreen> {
       ),
       child: Row(
         children: <Widget>[
+          if (!_blocked) ...<Widget>[
+            if (_recording) ...<Widget>[
+              IconButton(
+                tooltip: tr(context, 'coachVoiceCancel'),
+                onPressed: _cancelRecording,
+                icon: Icon(Icons.close_rounded, color: appPalette.muted),
+              ),
+              IconButton(
+                tooltip: tr(context, 'coachVoiceStop'),
+                onPressed: _stopRecording,
+                icon: Icon(Icons.stop_circle_rounded, color: appPalette.red),
+              ),
+            ] else
+              IconButton(
+                tooltip: _voiceAvailable == false
+                    ? tr(context, 'coachVoiceOff')
+                    : tr(context, 'coachVoiceStart'),
+                onPressed: _voiceChecking || _reading || _sending
+                    ? null
+                    : _startRecording,
+                icon: _voiceChecking
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Icon(
+                        Icons.mic_rounded,
+                        color: _voiceAvailable == false
+                            ? appPalette.muted
+                            : appPalette.accent,
+                      ),
+              ),
+          ],
           Expanded(
             child: TextField(
               controller: _input,

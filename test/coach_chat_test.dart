@@ -55,7 +55,8 @@ class _FakeChat implements CoachChatRepository {
   String lastMessage = '';
   String lastLang = '';
   CoachProfile? lastProfile;
-  CoachToday? lastToday;
+  List<CoachHistoryTurn> lastHistory = const <CoachHistoryTurn>[];
+
   int asks = 0;
 
   @override
@@ -75,13 +76,13 @@ class _FakeChat implements CoachChatRepository {
     required String message,
     required String lang,
     CoachProfile? profile,
-    CoachToday? today,
+    List<CoachHistoryTurn> history = const <CoachHistoryTurn>[],
   }) async {
     asks++;
     lastMessage = message;
     lastLang = lang;
     lastProfile = profile;
-    lastToday = today;
+    lastHistory = history;
     if (askError != null) throw askError!;
     return CoachReply(reply: reply, blocked: blocked);
   }
@@ -137,14 +138,10 @@ void main() {
         message: 'How much water is left?',
         lang: 'en',
         profile: const CoachProfile(weightKg: 75, heightCm: 178, ageYears: 30, sex: 'male'),
-        today: const CoachToday(
-          date: '2026-12-12',
-          waterMl: 650,
-          waterGoalMl: 2300,
-          caloriesConsumed: 900,
-          caloriesTarget: 2300,
-          meals: 2,
-        ),
+        history: const <CoachHistoryTurn>[
+          CoachHistoryTurn(fromCoach: false, text: 'hello'),
+          CoachHistoryTurn(fromCoach: true, text: 'Hi! How can I help?'),
+        ],
       );
 
       expect(seen.url.path, '/api/ai/v1/chat');
@@ -161,19 +158,17 @@ void main() {
         'age_years': 30,
         'sex': 'male',
       });
-      expect(body['today'], <String, Object?>{
-        'date': '2026-12-12',
-        'water_ml': 650.0,
-        'water_goal_ml': 2300.0,
-        'calories_consumed': 900.0,
-        'calories_target': 2300.0,
-        'meals': 2,
-      });
+      // `today` is not part of the request at all any more.
+      expect(body.containsKey('today'), isFalse);
+      expect(body['history'], <Object?>[
+        <String, Object?>{'role': 'user', 'content': 'hello'},
+        <String, Object?>{'role': 'assistant', 'content': 'Hi! How can I help?'},
+      ]);
       expect(body.containsKey('user_id'), isFalse);
       expect(reply.reply, 'ok');
     });
 
-    test('an empty profile and a missing dashboard are sent as null', () async {
+    test('an empty profile goes as an empty object and no history is left out', () async {
       late http.Request seen;
       final ApiCoachChatRepository repository = _repository((
         http.Request request,
@@ -186,13 +181,13 @@ void main() {
         message: 'hello',
         lang: 'ar',
         profile: const CoachProfile(),
-        today: null,
       );
 
       final Map<String, dynamic> body =
           jsonDecode(seen.body) as Map<String, dynamic>;
-      expect(body['profile'], isNull);
-      expect(body['today'], isNull);
+      expect(body['profile'], <String, Object?>{});
+      expect(body.containsKey('history'), isFalse);
+      expect(body.containsKey('today'), isFalse);
     });
 
     test('a blocked answer is read as blocked', () async {

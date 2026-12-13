@@ -56,9 +56,13 @@ abstract final class ApiRoutes {
   static const String barcodeLookup = '/api/ai/v1/barcode/lookup';
   static const String chat = '/api/ai/v1/chat';
   static const String chatWelcome = '/api/ai/v1/chat/welcome';
+  static const String voiceStatus = '/api/ai/v1/voice/status';
+  static const String voiceLog = '/api/ai/v1/log/voice';
 
   // Water
   static const String waterToday = '/api/Water/today';
+  // The AI service's drinking-water target, proxied under /api/ai.
+  static const String waterPredict = '/api/ai/water/predict';
   static const String water = '/api/Water';
   static const String waterWeekly = '/api/Water/weekly';
   static String waterEntry(int id) => '/api/Water/$id';

@@ -31,16 +31,24 @@ class ApiCoachChatRepository implements CoachChatRepository {
     required String message,
     required String lang,
     CoachProfile? profile,
-    CoachToday? today,
+    List<CoachHistoryTurn> history = const <CoachHistoryTurn>[],
   }) async {
     final ApiResponse response = await _client.post(
       ApiRoutes.chat,
       body: <String, Object?>{
         'message': message,
         'lang': lang,
-        'profile': profile == null || profile.isEmpty ? null : profile.toJson(),
-        'today': today?.toJson(),
+        // The profile goes every time, with only the values the app really
+        // has: the answer is calculated from it, and a missing number is left
+        // out instead of guessed.
+        'profile': (profile ?? const CoachProfile()).toJson(),
         'include_log_context': true,
+        // The last 20 turns, so the coach can follow a follow-up question.
+        if (history.isNotEmpty)
+          'history': history
+              .take(20)
+              .map((CoachHistoryTurn turn) => turn.toJson())
+              .toList(growable: false),
       },
       authenticated: true,
     );

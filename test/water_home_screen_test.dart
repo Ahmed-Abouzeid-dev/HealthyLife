@@ -4,7 +4,21 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:healthylife/models/water_entry.dart';
 import 'package:healthylife/screens/water/water_home_screen.dart';
+import 'package:healthylife/models/water_prediction.dart';
+import 'package:healthylife/services/water_prediction_repository.dart';
 import 'package:healthylife/services/water_repository.dart';
+import 'package:healthylife/services/serial_queue.dart';
+import 'package:healthylife/services/storage/prefs_cache.dart';
+import 'package:healthylife/services/storage/secure_store.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// The water screen asks the AI service for a target; the tests answer for it
+/// so nothing leaves the device.
+class _FakePrediction implements WaterPredictionRepository {
+  @override
+  Future<WaterPrediction> predict(WaterPredictionInput input) async =>
+      const WaterPrediction(status: 'ok', drinkingWaterL: 2.3);
+}
 
 class _FakeWaterRepository implements WaterRepository {
   _FakeWaterRepository({
@@ -89,13 +103,26 @@ Widget _app(WaterRepository repository) => MaterialApp(
     GlobalWidgetsLocalizations.delegate,
     GlobalCupertinoLocalizations.delegate,
   ],
-  home: WaterHomeScreen(repository: repository),
+  home: WaterHomeScreen(
+    repository: repository,
+    predictionRepository: _FakePrediction(),
+  ),
 );
 
 /// The ring caption, as the screen draws it.
 String _caption(String value) => '\u2066$value\u2069';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUp(() {
+    // The screen reads the profile for the water target: keep it on the device.
+    SecureStore.instance = InMemorySecureStore();
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    PrefsCache.clear();
+    SerialQueue.resetForTesting();
+  });
+
   TestWidgetsFlutterBinding.ensureInitialized();
 
   final DateTime today = DateTime.now();
@@ -136,6 +163,13 @@ void main() {
 
     expect(find.text(_caption('0.3 / 2 L')), findsOneWidget);
 
+    // The daily-target card sits above the quick add, so the buttons are
+    // further down than the first screen.
+    await tester.scrollUntilVisible(
+      find.text(_caption('250 ml')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.text(_caption('250 ml')));
     await tester.pumpAndSettle();
 
