@@ -6,6 +6,7 @@ import 'api/api_coach_chat_repository.dart';
 import 'api/api_daily_plan_repository.dart';
 import 'api/api_medicine_guide_repository.dart';
 import 'api/api_vitals_analyzer.dart';
+import 'api/api_water_prediction_repository.dart';
 import 'api/server_medical_history_repository.dart';
 import 'api/server_medication_repository.dart';
 import 'api/api_lab_reading_repository.dart';
@@ -34,6 +35,7 @@ import 'local_weight_repository.dart';
 import 'local_water_repository.dart';
 import 'nutrition_repository.dart';
 import 'sleep_repository.dart';
+import 'water_prediction_repository.dart';
 import 'water_repository.dart';
 import 'weight_repository.dart';
 
@@ -92,3 +94,7 @@ CoachChatRepository createCoachChatRepository() => ApiCoachChatRepository();
 
 /// Daily plan: the AI service works out the gap, the screen only shows it.
 DailyPlanRepository createDailyPlanRepository() => ApiDailyPlanRepository();
+
+/// Water: the AI service works out the daily target, the screen only shows it.
+WaterPredictionRepository createWaterPredictionRepository() =>
+    ApiWaterPredictionRepository();

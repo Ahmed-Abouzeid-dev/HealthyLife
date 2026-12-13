@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import '../../models/water_entry.dart';
 import '../../services/api/server_pull.dart';
 import '../../services/repositories.dart';
+import '../../services/water_prediction_repository.dart';
 import '../../services/water_repository.dart';
 import '../common/day_watcher.dart';
+import 'water_prediction_card.dart';
 import 'water_support_screens.dart';
 import 'water_ui.dart';
 import '../common/app_dialogs.dart';
@@ -18,10 +20,16 @@ import '../../services/app_feedback.dart';
 /// Main Water page. Open this screen from the existing HealthyLife dashboard.
 /// It intentionally does not create a sixth global bottom-navigation tab.
 class WaterHomeScreen extends StatefulWidget {
-  WaterHomeScreen({super.key, WaterRepository? repository})
-    : repository = repository ?? createWaterRepository();
+  WaterHomeScreen({
+    super.key,
+    WaterRepository? repository,
+    this.predictionRepository,
+  }) : repository = repository ?? createWaterRepository();
 
   final WaterRepository repository;
+
+  /// The prediction the tests hand in; the card builds the server one itself.
+  final WaterPredictionRepository? predictionRepository;
 
   @override
   State<WaterHomeScreen> createState() => _WaterHomeScreenState();
@@ -400,6 +408,10 @@ class _WaterHomeScreenState extends State<WaterHomeScreen>
                           ),
                         ],
                       ),
+                    ),
+                    const SizedBox(height: 14),
+                    WaterPredictionCard(
+                      repository: widget.predictionRepository,
                     ),
                     const SizedBox(height: 20),
                     WaterSectionTitle(tr(context, 'quickAdd')),

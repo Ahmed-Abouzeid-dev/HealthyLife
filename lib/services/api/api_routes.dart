@@ -59,6 +59,8 @@ abstract final class ApiRoutes {
 
   // Water
   static const String waterToday = '/api/Water/today';
+  // The AI service's drinking-water target, proxied under /api/ai.
+  static const String waterPredict = '/api/ai/water/predict';
   static const String water = '/api/Water';
   static const String waterWeekly = '/api/Water/weekly';
   static String waterEntry(int id) => '/api/Water/$id';
