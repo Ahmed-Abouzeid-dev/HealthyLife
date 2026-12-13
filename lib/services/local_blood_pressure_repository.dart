@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/vitals.dart';
+import 'vitals_delete_outcome.dart';
 import 'account_scope.dart';
 import 'app_feedback.dart';
 import 'blood_pressure_repository.dart';
@@ -91,6 +92,14 @@ class LocalBloodPressureRepository implements BloodPressureRepository {
     readings.add(reading);
     await _save(readings);
     return reading;
+  });
+
+  @override
+  Future<VitalsDeleteOutcome> deleteReading(String id) => _queue.run(() async {
+    final List<BloodPressureReading> readings = await getReadings();
+    readings.removeWhere((BloodPressureReading reading) => reading.id == id);
+    await _save(readings);
+    return VitalsDeleteOutcome.deleted;
   });
 
   @override

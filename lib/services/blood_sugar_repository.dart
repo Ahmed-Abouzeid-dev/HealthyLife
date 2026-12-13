@@ -1,4 +1,5 @@
 import '../models/vitals.dart';
+import 'vitals_delete_outcome.dart';
 
 /// Data boundary for blood-sugar readings.
 abstract class BloodSugarRepository {
@@ -13,4 +14,7 @@ abstract class BloodSugarRepository {
   });
 
   Future<BloodSugarReading?> getLatest();
+
+  /// Deletes one reading from the account first, then from the device.
+  Future<VitalsDeleteOutcome> deleteReading(String id);
 }

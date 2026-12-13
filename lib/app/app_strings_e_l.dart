@@ -347,6 +347,18 @@ const Map<String, List<String>> appStringsEL = <String, List<String>>{
     'Your recommended target: {0} L a day',
     'هدفك الموصى به: {0} لتر في اليوم',
   ],
+  'healthReadingNotFound': [
+    'That record is not on your account any more, so it was removed here too.',
+    'هذا السجل غير موجود على حسابك، فتم حذفه من هنا أيضًا.',
+  ],
+  'healthReadingDeleteFailed': [
+    'The reading could not be deleted. Check your connection and try again.',
+    'تعذّر حذف القياس. تحقق من الاتصال وأعد المحاولة.',
+  ],
+  'healthMeasurementDeleted': [
+    'The reading was deleted.',
+    'تم حذف القياس.',
+  ],
   'foodPhotoChoose': [
     'Which dish is it? Pick one to fill in the numbers.',
     'أي طبق هذا؟ اختر واحدًا ليُحسب.',
