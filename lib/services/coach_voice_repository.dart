@@ -1,5 +1,10 @@
 import '../models/voice_reading.dart';
 
+/// The clip is longer than the service accepts (10 MB).
+class VoiceTooLargeException implements Exception {
+  const VoiceTooLargeException();
+}
+
 /// Whether the service can transcribe at all.
 class VoiceStatus {
   const VoiceStatus({this.available = false, this.backend = ''});

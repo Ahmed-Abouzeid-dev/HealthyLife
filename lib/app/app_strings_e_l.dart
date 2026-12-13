@@ -363,6 +363,10 @@ const Map<String, List<String>> appStringsEL = <String, List<String>>{
     'The recording could not be read. Try again.',
     'تعذّرت قراءة التسجيل. أعد المحاولة.',
   ],
+  'coachVoiceTooLarge': [
+    'The recording is longer than 10 MB. Keep it short, one sentence.',
+    'التسجيل أكبر من 10 ميجابايت. اجعله قصيرًا، جملة واحدة.',
+  ],
   'coachVoiceUnclear': [
     'The recording was not clear. Try again, or type it.',
     'التسجيل غير واضح. أعد المحاولة أو اكتب ما تريد.',

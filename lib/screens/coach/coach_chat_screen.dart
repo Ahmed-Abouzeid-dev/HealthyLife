@@ -68,7 +68,6 @@ class _CoachChatScreenState extends State<CoachChatScreen> {
   final List<CoachMessage> _messages = <CoachMessage>[];
   List<String> _suggestions = const <String>[];
   CoachProfile? _profile;
-  CoachToday? _today;
 
   bool _loading = true;
   bool _sending = false;
@@ -109,11 +108,6 @@ class _CoachChatScreenState extends State<CoachChatScreen> {
       _profile = _profileFrom(profile);
     } catch (_) {
       // A profile that cannot be read only means a greeting without a name.
-    }
-    try {
-      _today = await _repository.today();
-    } catch (_) {
-      _today = null;
     }
     try {
       final CoachWelcome welcome = await _repository.welcome(
@@ -170,6 +164,8 @@ class _CoachChatScreenState extends State<CoachChatScreen> {
     final String text = (preset ?? _input.text).trim();
     if (text.isEmpty || _sending || _blocked) return;
     _input.clear();
+    // Taken before the new message is added: history is what came before it.
+    final List<CoachHistoryTurn> history = _history();
     setState(() {
       _messages.add(CoachMessage(fromCoach: false, text: text));
       _suggestions = const <String>[];
@@ -183,7 +179,7 @@ class _CoachChatScreenState extends State<CoachChatScreen> {
         message: text,
         lang: _lang,
         profile: _profile,
-        today: _today,
+        history: history,
       );
       if (!mounted) return;
       setState(() {
@@ -205,6 +201,20 @@ class _CoachChatScreenState extends State<CoachChatScreen> {
       });
       _scrollToEnd();
     }
+  }
+
+  /// The last 20 turns of the conversation, so a follow-up has the turn it
+  /// answers next to it.
+  List<CoachHistoryTurn> _history() {
+    final List<CoachMessage> tail = _messages.length > 20
+        ? _messages.sublist(_messages.length - 20)
+        : _messages;
+    return tail
+        .map(
+          (CoachMessage message) =>
+              CoachHistoryTurn(fromCoach: message.fromCoach, text: message.text),
+        )
+        .toList(growable: false);
   }
 
   String _messageFor(Object error) {
@@ -335,9 +345,12 @@ class _CoachChatScreenState extends State<CoachChatScreen> {
       // with the plain reason instead of asking for a retry that cannot work.
       final bool missingRoute =
           error is ApiException && error.statusCode == 404;
+      final bool tooLarge = error is VoiceTooLargeException;
       setState(() {
         _reading = false;
-        if (missingRoute) {
+        if (tooLarge) {
+          _voiceError = tr(context, 'coachVoiceTooLarge');
+        } else if (missingRoute) {
           _voiceAvailable = false;
           _voiceError = tr(context, 'coachVoiceOff');
         } else {

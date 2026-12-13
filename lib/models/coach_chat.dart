@@ -6,6 +6,20 @@ class CoachMessage {
   final String text;
 }
 
+/// One earlier turn, sent so a follow-up like "help me" has something to sit
+/// next to. The service takes at most 20.
+class CoachHistoryTurn {
+  const CoachHistoryTurn({required this.fromCoach, required this.text});
+
+  final bool fromCoach;
+  final String text;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+    'role': fromCoach ? 'assistant' : 'user',
+    'content': text,
+  };
+}
+
 /// What the coach says when the chat screen opens.
 class CoachWelcome {
   const CoachWelcome({this.greeting = '', this.suggestions = const <String>[]});

@@ -45,6 +45,7 @@ http.Response _json(Object? body, {int status = 200}) => http.Response(
 
 class _FakeChat implements CoachChatRepository {
   String lastMessage = '';
+  List<CoachHistoryTurn> lastHistory = const <CoachHistoryTurn>[];
 
   @override
   Future<CoachWelcome> welcome({
@@ -57,9 +58,10 @@ class _FakeChat implements CoachChatRepository {
     required String message,
     required String lang,
     CoachProfile? profile,
-    CoachToday? today,
+    List<CoachHistoryTurn> history = const <CoachHistoryTurn>[],
   }) async {
     lastMessage = message;
+    lastHistory = history;
     return const CoachReply(reply: 'Noted.');
   }
 
@@ -208,6 +210,31 @@ void main() {
     });
   });
 
+  test('a clip over 10 MB is refused before it is uploaded', () async {
+    bool called = false;
+    final ApiCoachVoiceRepository repository = _repository((
+      http.Request request,
+    ) async {
+      called = true;
+      return _json(<String, Object?>{});
+    });
+    final File file = File(
+      '${Directory.systemTemp.path}/coach-voice-big.m4a',
+    );
+    final RandomAccessFile handle = file.openSync(mode: FileMode.write);
+    handle.truncateSync(10 * 1024 * 1024 + 1);
+    handle.closeSync();
+    addTearDown(() {
+      if (file.existsSync()) file.deleteSync();
+    });
+
+    await expectLater(
+      repository.read(filePath: file.path, lang: 'ar', day: '2026-12-13'),
+      throwsA(isA<VoiceTooLargeException>()),
+    );
+    expect(called, isFalse);
+  });
+
   group('the microphone in the chat', () {
     testWidgets('an unavailable service turns the mic off with a reason', (
       WidgetTester tester,
@@ -279,6 +306,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(chat.lastMessage, 'I ate a plate of koshari');
+      // The greeting that came before it travels with the question.
+      expect(chat.lastHistory, isNotEmpty);
+      expect(chat.lastHistory.first.fromCoach, isTrue);
       expect(find.text('What was heard'), findsNothing);
     });
 

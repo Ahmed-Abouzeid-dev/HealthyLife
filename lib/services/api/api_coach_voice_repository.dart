@@ -33,10 +33,15 @@ class ApiCoachVoiceRepository implements CoachVoiceRepository {
     // heard and writes nothing until the person confirms.
     // The service takes the clip as the `audio` part and reads the language
     // from the audio itself; `lang` stays in the signature for callers.
+    // The service refuses anything over 10 MB; stop before uploading.
+    final List<int> bytes = await File(filePath).readAsBytes();
+    if (bytes.length > 10 * 1024 * 1024) {
+      throw const VoiceTooLargeException();
+    }
     final String name = filePath.split('/').last;
     final ApiResponse response = await _client.postMultipart(
       '${ApiRoutes.voiceLog}?dry_run=true&day=$day',
-      bytes: await File(filePath).readAsBytes(),
+      bytes: bytes,
       fileName: name.isEmpty ? 'voice.m4a' : name,
       fields: const <String, String>{},
       authenticated: true,
