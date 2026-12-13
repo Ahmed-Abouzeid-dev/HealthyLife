@@ -45,6 +45,10 @@ class ApiCoachVoiceRepository implements CoachVoiceRepository {
       fileName: name.isEmpty ? 'voice.m4a' : name,
       fields: const <String, String>{},
       authenticated: true,
+      // The service names the clip `audio`, and transcribing it takes about
+      // seven seconds on the server, so this waits longer than the default.
+      fileField: 'audio',
+      timeout: const Duration(seconds: 90),
     );
     return VoiceReading.fromJson(response.json);
   }

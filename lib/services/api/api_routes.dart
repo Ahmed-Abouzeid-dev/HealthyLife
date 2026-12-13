@@ -58,6 +58,10 @@ abstract final class ApiRoutes {
   static const String chatWelcome = '/api/ai/v1/chat/welcome';
   static const String voiceStatus = '/api/ai/v1/voice/status';
   static const String voiceLog = '/api/ai/v1/log/voice';
+  static const String aiWaterLog = '/api/ai/v1/water/log';
+  static const String aiMealLog = '/api/ai/v1/log/meal';
+  static const String foodRecognize = '/api/ai/v1/food/recognize';
+  static const String foodPortion = '/api/ai/v1/food/portion';
 
   // Water
   static const String waterToday = '/api/Water/today';

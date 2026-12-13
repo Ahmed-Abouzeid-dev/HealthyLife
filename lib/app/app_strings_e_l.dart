@@ -343,6 +343,22 @@ const Map<String, List<String>> appStringsEL = <String, List<String>>{
   'healthMedsValue': ['3 medications', '3 أدوية'],
   'healthMedsDetail': ['A reminder for every dose', 'تذكير لكل جرعة في موعدها'],
   'healthGuideTitle': ['Drug guide', 'دليل الدواء'],
+  'coachWaterTargetLine': [
+    'Your recommended target: {0} L a day',
+    'هدفك الموصى به: {0} لتر في اليوم',
+  ],
+  'foodPhotoChoose': [
+    'Which dish is it? Pick one to fill in the numbers.',
+    'أي طبق هذا؟ اختر واحدًا ليُحسب.',
+  ],
+  'foodPhotoTooLarge': [
+    'The photo is larger than 12 MB. Take it again, or pick a smaller one.',
+    'الصورة أكبر من 12 ميجابايت. التقطها مرة أخرى أو اختر صورة أصغر.',
+  ],
+  'foodPhotoFailed': [
+    'The portion could not be worked out right now. Try again.',
+    'تعذّر حساب الكمية الآن. أعد المحاولة.',
+  ],
   'coachVoiceStart': ['Record a message', 'سجّل رسالة صوتية'],
   'coachVoiceStop': ['Stop and read it', 'إيقاف وقراءة التسجيل'],
   'coachVoiceCancel': ['Cancel the recording', 'إلغاء التسجيل'],

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../models/water_entry.dart';
 import '../../services/api/server_pull.dart';
 import '../../services/repositories.dart';
+import '../../services/ai_log_sync.dart';
 import '../../services/water_prediction_repository.dart';
 import '../../services/water_repository.dart';
 import '../common/day_watcher.dart';
@@ -24,9 +25,15 @@ class WaterHomeScreen extends StatefulWidget {
     super.key,
     WaterRepository? repository,
     this.predictionRepository,
-  }) : repository = repository ?? createWaterRepository();
+    AiLogSync? logSync,
+  }) : repository = repository ?? createWaterRepository(),
+       logSync = logSync ?? createAiLogSync();
 
   final WaterRepository repository;
+
+  /// Tells the AI service about a saved glass. It is additive: a failure is
+  /// dropped and the local save stands.
+  final AiLogSync logSync;
 
   /// The prediction the tests hand in; the card builds the server one itself.
   final WaterPredictionRepository? predictionRepository;
@@ -172,6 +179,7 @@ class _WaterHomeScreenState extends State<WaterHomeScreen>
         amountMl: amountMl,
         dateTime: _entryTimestamp(),
       );
+      syncQuietly(() => widget.logSync.water(amountMl.toDouble()));
       await _load();
       if (!mounted) return;
       ScaffoldMessenger.of(context).hideCurrentSnackBar();

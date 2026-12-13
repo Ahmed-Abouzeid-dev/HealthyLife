@@ -21,7 +21,10 @@ import 'nutrition_ui.dart';
 import '../../app/app_palette.dart';
 import '../../app/app_strings.dart';
 import '../../widgets/app_page_header.dart';
+import '../../services/ai_log_sync.dart';
 import '../../services/app_feedback.dart';
+import '../../services/food_recognition_repository.dart';
+import '../../models/food_suggestion.dart';
 
 /// Nutrition tab/screen. No Water Tracking is included here.
 /// Inject a backend-backed NutritionRepository when the API contract is ready.
@@ -31,10 +34,15 @@ class NutritionHomeScreen extends StatefulWidget {
     NutritionRepository? repository,
     MealPhotoAnalyzer? mealPhotoAnalyzer,
     NotificationRepository? notifications,
+    FoodRecognitionRepository? foodRecognition,
+    AiLogSync? logSync,
     this.onBack,
   }) : repository = repository ?? createNutritionRepository(),
        mealPhotoAnalyzer =
            mealPhotoAnalyzer ?? const PendingMealPhotoAnalyzer(),
+       foodRecognition =
+           foodRecognition ?? const PendingFoodRecognitionRepository(),
+       logSync = logSync ?? createAiLogSync(),
        notifications = notifications ?? ServerNotificationRepository();
 
   final NutritionRepository repository;
@@ -42,6 +50,14 @@ class NutritionHomeScreen extends StatefulWidget {
   /// Where a meal photo is read. Nothing reads photos yet, so a photo entry keeps
   /// its calories unknown and the log shows it as being analyzed.
   final MealPhotoAnalyzer mealPhotoAnalyzer;
+
+  /// What reads a meal photo. The pending one recognises nothing, so the
+  /// entry keeps its calories unknown until a photo is read.
+  final FoodRecognitionRepository foodRecognition;
+
+  /// Tells the AI service about a meal it can log by itself. A failure is
+  /// dropped: the local entry already stands.
+  final AiLogSync logSync;
 
   /// Where the bell reads its count from.
   final NotificationRepository notifications;
@@ -321,20 +337,55 @@ class _NutritionHomeScreenState extends State<NutritionHomeScreen>
     await _fillFromPhoto(entry);
   }
 
-  /// Hands the photo to the analyzer. It returns null while nothing reads
-  /// photos, so the entry keeps unknown calories until the service is connected.
+  /// Reads the photo with the recognition service, lets the person pick the
+  /// dish it really is, and only then fills the entry in.
   Future<void> _fillFromPhoto(NutritionLogEntry entry) async {
     final photoPath = entry.photoPath;
     if (photoPath == null) return;
     setState(() => _photosBeingRead.add(photoPath));
-    final values = await widget.mealPhotoAnalyzer.analyze(photoPath);
+    List<FoodSuggestion> suggestions;
+    try {
+      suggestions = await widget.foodRecognition.recognize(photoPath);
+    } catch (error) {
+      if (error is PhotoTooLargeException) {
+        if (!mounted) return;
+        setState(() => _photosBeingRead.remove(photoPath));
+        _message(tr(context, 'foodPhotoTooLarge'));
+        return;
+      }
+      // A service that is off or slow leaves the entry as it is: the meal is
+      // saved, the calories stay unknown.
+      suggestions = const <FoodSuggestion>[];
+    }
     if (!mounted) return;
-    if (values == null) {
+    if (suggestions.isEmpty) {
       setState(() => _photosBeingRead.remove(photoPath));
       _message(tr(context, 'photoAnalysisUnavailable'));
       return;
     }
+    final FoodSuggestion? chosen = await showModalBottomSheet<FoodSuggestion>(
+      context: context,
+      backgroundColor: appPalette.surface,
+      builder: (BuildContext sheet) => _photoChoices(suggestions),
+    );
+    if (!mounted) return;
     setState(() => _photosBeingRead.remove(photoPath));
+    if (chosen == null) return;
+    FoodPortion portion;
+    try {
+      portion = await widget.foodRecognition.portion(chosen.dishId);
+    } catch (error) {
+      AppLog.warn('lib/screens/nutrition/nutrition_home_screen.dart', error);
+      if (mounted) _message(tr(context, 'foodPhotoFailed'));
+      return;
+    }
+    if (!mounted) return;
+    final NutritionValues values = NutritionValues(
+      caloriesKcal: portion.caloriesKcal,
+      proteinG: portion.proteinG,
+      carbsG: portion.carbsG,
+      fatG: portion.fatG,
+    );
     try {
       await widget.repository.updateEntry(
         entry.copyWith(nutrientsSnapshot: values),
@@ -343,7 +394,54 @@ class _NutritionHomeScreenState extends State<NutritionHomeScreen>
     } catch (error) {
       AppLog.warn('lib/screens/nutrition/nutrition_home_screen.dart', error);
       // The meal is already saved; a failed fill leaves the calories unknown.
+      return;
     }
+    final double? grams = portion.grams;
+    if (grams != null) {
+      syncQuietly(
+        () => widget.logSync.meal(dishId: chosen.dishId, grams: grams),
+      );
+    }
+  }
+
+  /// Three dishes at most, the closest first. Picking one is what makes the
+  /// numbers count; closing the sheet leaves the meal as it was.
+  Widget _photoChoices(List<FoodSuggestion> suggestions) {
+    final bool arabic = Localizations.localeOf(context).languageCode == 'ar';
+    return SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(18, 16, 18, 4),
+            child: Text(
+              tr(context, 'foodPhotoChoose'),
+              style: TextStyle(
+                color: appPalette.text,
+                fontSize: 15,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          for (final FoodSuggestion item in suggestions.take(3))
+            ListTile(
+              title: Text(
+                item.name(arabic: arabic),
+                style: TextStyle(color: appPalette.text, fontSize: 14),
+              ),
+              subtitle: item.kcalPer100g == null
+                  ? null
+                  : Text(
+                      '${item.kcalPer100g!.round()} ${tr(context, 'unitKcal')} / 100 g',
+                      style: TextStyle(color: appPalette.muted, fontSize: 12),
+                    ),
+              onTap: () => Navigator.of(context).pop(item),
+            ),
+          const SizedBox(height: 8),
+        ],
+      ),
+    );
   }
 
   void _showUndoAdd(String entryId) {
