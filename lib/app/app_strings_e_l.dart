@@ -370,6 +370,21 @@ const Map<String, List<String>> appStringsEL = <String, List<String>>{
   'coachVoiceUnclear': [
     'The recording was not clear. Try again, or type it.',
     'التسجيل غير واضح. أعد المحاولة أو اكتب ما تريد.',
+  'waterDailyTarget': ['Your daily water target', 'توصية الماء اليومية'],
+  'waterTargetLoading': ['Working out your target...', 'جارٍ حساب توصيتك...'],
+  'waterTargetMissingProfile': [
+    'Add your weight and date of birth in the profile to see your target.',
+    'أضف وزنك وتاريخ ميلادك في البروفايل لعرض توصيتك.',
+  ],
+  'waterTargetFailed': [
+    'The target could not be worked out right now.',
+    'تعذّر حساب التوصية الآن.',
+  ],
+  'waterTargetLitres': ['{0} L of water a day', '{0} لتر ماء يومياً'],
+  'waterTargetRange': ['Usual range: {0} to {1} L', 'المدى المعتاد: {0} إلى {1} لتر'],
+  'waterTargetNote': [
+    'From your weight, age and activity, not a medical requirement.',
+    'محسوبة من وزنك وعمرك ونشاطك، وليست وصفة طبية.',
   ],
 
   'coachTitle': ['Coach', 'المدرب'],
