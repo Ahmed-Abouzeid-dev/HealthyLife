@@ -1,0 +1,46 @@
+import 'dart:io';
+
+import '../../models/voice_reading.dart';
+import '../coach_voice_repository.dart';
+import 'api_client.dart';
+import 'api_routes.dart';
+
+/// Talks to `GET /api/ai/v1/voice/status` and `POST /api/ai/v1/log/voice`.
+class ApiCoachVoiceRepository implements CoachVoiceRepository {
+  ApiCoachVoiceRepository({ApiClient? client}) : _client = client ?? ApiClient.shared;
+
+  final ApiClient _client;
+
+  @override
+  Future<VoiceStatus> status() async {
+    final ApiResponse response = await _client.get(
+      ApiRoutes.voiceStatus,
+      authenticated: true,
+    );
+    return VoiceStatus(
+      available: response.json['available'] as bool? ?? false,
+      backend: '${response.json['backend'] ?? ''}'.trim(),
+    );
+  }
+
+  @override
+  Future<VoiceReading> read({
+    required String filePath,
+    required String lang,
+    required String day,
+  }) async {
+    // `dry_run=true` is what makes this safe: the service answers with what it
+    // heard and writes nothing until the person confirms.
+    // The service takes the clip as the `audio` part and reads the language
+    // from the audio itself; `lang` stays in the signature for callers.
+    final String name = filePath.split('/').last;
+    final ApiResponse response = await _client.postMultipart(
+      '${ApiRoutes.voiceLog}?dry_run=true&day=$day',
+      bytes: await File(filePath).readAsBytes(),
+      fileName: name.isEmpty ? 'voice.m4a' : name,
+      fields: const <String, String>{},
+      authenticated: true,
+    );
+    return VoiceReading.fromJson(response.json);
+  }
+}

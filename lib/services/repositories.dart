@@ -4,6 +4,8 @@ import 'api/server_cardio_repository.dart';
 import 'api/api_barcode_lookup_repository.dart';
 import 'api/api_coach_chat_repository.dart';
 import 'api/api_daily_plan_repository.dart';
+
+import 'api/api_coach_voice_repository.dart';
 import 'api/api_medicine_guide_repository.dart';
 import 'api/api_vitals_analyzer.dart';
 import 'api/server_medical_history_repository.dart';
@@ -19,6 +21,7 @@ import 'daily_plan_repository.dart';
 import 'blood_sugar_repository.dart';
 import 'cardio_session_repository.dart';
 import 'coach_chat_repository.dart';
+import 'coach_voice_repository.dart';
 import 'vitals_analyzer.dart';
 import 'medical_history_repository.dart';
 import 'medicine_guide_repository.dart';
@@ -92,3 +95,6 @@ CoachChatRepository createCoachChatRepository() => ApiCoachChatRepository();
 
 /// Daily plan: the AI service works out the gap, the screen only shows it.
 DailyPlanRepository createDailyPlanRepository() => ApiDailyPlanRepository();
+
+/// Coach voice: the AI service transcribes, the screen only shows it.
+CoachVoiceRepository createCoachVoiceRepository() => ApiCoachVoiceRepository();

@@ -6,6 +6,10 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-permission android:name="android.permission.VIBRATE"/>
+    <!-- The coach's voice entry: the person records a sentence, it is
+         transcribed by the AI service, and nothing is saved before they
+         confirm it. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <!-- Steps come from Health Connect; the app only ever reads them. -->
     <uses-permission android:name="android.permission.health.READ_STEPS"/>
 

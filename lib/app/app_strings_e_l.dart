@@ -343,6 +343,31 @@ const Map<String, List<String>> appStringsEL = <String, List<String>>{
   'healthMedsValue': ['3 medications', '3 أدوية'],
   'healthMedsDetail': ['A reminder for every dose', 'تذكير لكل جرعة في موعدها'],
   'healthGuideTitle': ['Drug guide', 'دليل الدواء'],
+  'coachVoiceStart': ['Record a message', 'سجّل رسالة صوتية'],
+  'coachVoiceStop': ['Stop and read it', 'إيقاف وقراءة التسجيل'],
+  'coachVoiceCancel': ['Cancel the recording', 'إلغاء التسجيل'],
+  'coachVoiceReading': ['Reading the recording...', 'جارٍ قراءة التسجيل...'],
+  'coachVoiceHeard': ['What was heard', 'ما تم سماعه'],
+  'coachVoiceConfirm': ['Send it', 'أرسل'],
+  'coachVoiceDiscard': ['Discard', 'إلغاء'],
+  'coachVoiceConfirmed': ['I sent a voice message.', 'أرسلت رسالة صوتية.'],
+  'coachVoiceOff': [
+    'Voice is not available right now. You can still type.',
+    'الصوت غير متاح الآن. يمكنك الكتابة.',
+  ],
+  'coachVoiceNoPermission': [
+    'The microphone is not allowed for this app. Allow it in the phone settings.',
+    'الميكروفون غير مسموح لهذا التطبيق. اسمح به من إعدادات الهاتف.',
+  ],
+  'coachVoiceFailed': [
+    'The recording could not be read. Try again.',
+    'تعذّرت قراءة التسجيل. أعد المحاولة.',
+  ],
+  'coachVoiceUnclear': [
+    'The recording was not clear. Try again, or type it.',
+    'التسجيل غير واضح. أعد المحاولة أو اكتب ما تريد.',
+  ],
+
   'coachTitle': ['Coach', 'المدرب'],
   'coachSubtitle': ['Ask about food, training or your day', 'اسأل عن الأكل أو التمرين أو يومك'],
   'coachHint': ['Write your question', 'اكتب سؤالك'],
