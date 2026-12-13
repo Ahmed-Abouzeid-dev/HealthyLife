@@ -62,6 +62,10 @@ class _CoachChatScreenState extends State<CoachChatScreen> {
   String _voiceError = '';
   VoiceReading? _heard;
 
+  /// The daily water target the service worked out while answering, when the
+  /// reply carried one. Nothing is shown when it does not.
+  double? _waterTarget;
+
   final TextEditingController _input = TextEditingController();
   final ScrollController _scroll = ScrollController();
 
@@ -191,6 +195,9 @@ class _CoachChatScreenState extends State<CoachChatScreen> {
           ),
         );
         _blocked = reply.blocked;
+        if (reply.waterTargetLiters != null) {
+          _waterTarget = reply.waterTargetLiters;
+        }
       });
       _scrollToEnd();
     } catch (error) {
@@ -345,7 +352,9 @@ class _CoachChatScreenState extends State<CoachChatScreen> {
       // with the plain reason instead of asking for a retry that cannot work.
       final bool missingRoute =
           error is ApiException && error.statusCode == 404;
-      final bool tooLarge = error is VoiceTooLargeException;
+      final bool tooLarge =
+          error is VoiceTooLargeException ||
+          (error is ApiException && error.statusCode == 413);
       setState(() {
         _reading = false;
         if (tooLarge) {
@@ -437,6 +446,12 @@ class _CoachChatScreenState extends State<CoachChatScreen> {
                           _voiceLine(
                             tr(context, 'coachVoiceReading'),
                             busy: true,
+                          ),
+                        if (_waterTarget != null)
+                          _voiceLine(
+                            trArgs(context, 'coachWaterTargetLine', <String>[
+                              _waterTarget!.toStringAsFixed(1),
+                            ]),
                           ),
                         if (_voiceError.isNotEmpty)
                           _voiceLine(_voiceError, error: true),

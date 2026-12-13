@@ -3,7 +3,9 @@ import 'api/server_blood_sugar_repository.dart';
 import 'api/server_cardio_repository.dart';
 import 'api/api_barcode_lookup_repository.dart';
 import 'api/api_coach_chat_repository.dart';
+import 'api/api_ai_log_sync.dart';
 import 'api/api_daily_plan_repository.dart';
+import 'api/api_food_recognition_repository.dart';
 
 import 'api/api_coach_voice_repository.dart';
 import 'api/api_medicine_guide_repository.dart';
@@ -22,7 +24,9 @@ import 'daily_plan_repository.dart';
 import 'blood_sugar_repository.dart';
 import 'cardio_session_repository.dart';
 import 'coach_chat_repository.dart';
+import 'ai_log_sync.dart';
 import 'coach_voice_repository.dart';
+import 'food_recognition_repository.dart';
 import 'vitals_analyzer.dart';
 import 'medical_history_repository.dart';
 import 'medicine_guide_repository.dart';
@@ -100,6 +104,13 @@ DailyPlanRepository createDailyPlanRepository() => ApiDailyPlanRepository();
 
 /// Coach voice: the AI service transcribes, the screen only shows it.
 CoachVoiceRepository createCoachVoiceRepository() => ApiCoachVoiceRepository();
+/// Food photos: the AI service names the dish and the portion.
+FoodRecognitionRepository createFoodRecognitionRepository() =>
+    ApiFoodRecognitionRepository();
+
+/// Sends the app's own saves to the AI service, quietly.
+AiLogSync createAiLogSync() => ApiAiLogSync();
+
 /// Water: the AI service works out the daily target, the screen only shows it.
 WaterPredictionRepository createWaterPredictionRepository() =>
     ApiWaterPredictionRepository();

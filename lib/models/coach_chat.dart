@@ -44,9 +44,14 @@ class CoachWelcome {
 
 /// One answer from the coach.
 class CoachReply {
-  const CoachReply({this.reply = '', this.blocked = false});
+  const CoachReply({this.reply = '', this.blocked = false, this.waterTargetLiters});
 
   final String reply;
+
+  /// The daily water target the service worked out from the profile while
+  /// answering, when it says so. Null means the reply carried none, and the
+  /// screen shows no line for it.
+  final double? waterTargetLiters;
 
   /// The coach refused to continue this conversation. The screen shows the
   /// reply and stops taking more messages.
@@ -54,9 +59,33 @@ class CoachReply {
 
   factory CoachReply.fromJson(Map<String, dynamic> json) {
     String text(Object? value) => '${value ?? ''}'.trim();
+    // `grounding.water_target` is a number of litres, or an object that
+    // carries one; anything else is treated as not there.
+    double? target;
+    final Object? grounding = json['grounding'];
+    if (grounding is Map) {
+      final Object? raw = grounding['water_target'];
+      if (raw is num) {
+        target = raw.toDouble();
+      } else if (raw is Map) {
+        for (final String key in <String>[
+          'liters',
+          'liters_per_day',
+          'total_water_target_liters_day',
+          'predicted_plain_water_intake_liters_day',
+        ]) {
+          final Object? value = raw[key];
+          if (value is num) {
+            target = value.toDouble();
+            break;
+          }
+        }
+      }
+    }
     return CoachReply(
       reply: text(json['reply']),
       blocked: json['blocked'] as bool? ?? false,
+      waterTargetLiters: target,
     );
   }
 }

@@ -81,6 +81,11 @@ class ApiClient {
     required String fileName,
     Map<String, String> fields = const <String, String>{},
     bool authenticated = true,
+    /// The part name the service expects: `audio`, `image` or `file`.
+    String fileField = 'file',
+    /// Some services take seconds (voice transcription, food recognition), so
+    /// a caller can wait longer than the default timeout.
+    Duration? timeout,
   }) async {
     final Uri uri = Uri.parse('${_config.baseUrl}$path');
     final Map<String, String> headers = <String, String>{
@@ -99,14 +104,56 @@ class ApiClient {
         ..headers.addAll(headers)
         ..fields.addAll(fields)
         ..files.add(
-          http.MultipartFile.fromBytes('file', bytes, filename: fileName),
+          http.MultipartFile.fromBytes(fileField, bytes, filename: fileName),
         );
-      final http.StreamedResponse streamed = await _http
-          .send(request)
-          .timeout(_config.requestTimeout);
-      response = await http.Response.fromStream(
-        streamed,
-      ).timeout(_config.requestTimeout);
+      final Duration wait = timeout ?? _config.requestTimeout;
+      final http.StreamedResponse streamed = await _http.send(request).timeout(wait);
+      response = await http.Response.fromStream(streamed).timeout(wait);
+    } on TimeoutException {
+      throw ApiException.timedOut();
+    } catch (_) {
+      throw ApiException.network();
+    }
+
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      return ApiResponse(
+        statusCode: response.statusCode,
+        body: _decode(response.body),
+      );
+    }
+    throw ApiException.fromResponse(
+      statusCode: response.statusCode,
+      body: response.body,
+    );
+  }
+
+  /// Sends form fields with no file, for endpoints that take `Form(...)`
+  /// values on a multipart body (the portion estimate, for example).
+  Future<ApiResponse> postFields(
+    String path, {
+    required Map<String, String> fields,
+    bool authenticated = true,
+    Duration? timeout,
+  }) async {
+    final Uri uri = Uri.parse('${_config.baseUrl}$path');
+    final Map<String, String> headers = <String, String>{
+      'Accept': 'application/json',
+    };
+    if (authenticated) {
+      final String? token = await _readAccessToken?.call();
+      if (token != null && token.isNotEmpty) {
+        headers['Authorization'] = 'Bearer $token';
+      }
+    }
+
+    final http.Response response;
+    try {
+      final http.MultipartRequest request = http.MultipartRequest('POST', uri)
+        ..headers.addAll(headers)
+        ..fields.addAll(fields);
+      final Duration wait = timeout ?? _config.requestTimeout;
+      final http.StreamedResponse streamed = await _http.send(request).timeout(wait);
+      response = await http.Response.fromStream(streamed).timeout(wait);
     } on TimeoutException {
       throw ApiException.timedOut();
     } catch (_) {
