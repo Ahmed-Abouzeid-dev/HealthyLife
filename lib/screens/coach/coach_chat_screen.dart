@@ -330,11 +330,21 @@ class _CoachChatScreenState extends State<CoachChatScreen> {
       });
     } catch (error) {
       if (!mounted) return;
+      // 404 means the backend does not carry the audio route yet: that is the
+      // service being off, not a recording that failed, so the mic goes off
+      // with the plain reason instead of asking for a retry that cannot work.
+      final bool missingRoute =
+          error is ApiException && error.statusCode == 404;
       setState(() {
         _reading = false;
-        _voiceError = error is ApiException
-            ? _messageFor(error)
-            : tr(context, 'coachVoiceFailed');
+        if (missingRoute) {
+          _voiceAvailable = false;
+          _voiceError = tr(context, 'coachVoiceOff');
+        } else {
+          _voiceError = error is ApiException
+              ? _messageFor(error)
+              : tr(context, 'coachVoiceFailed');
+        }
       });
     }
   }
