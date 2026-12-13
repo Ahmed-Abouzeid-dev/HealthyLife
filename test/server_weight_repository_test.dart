@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:healthylife/models/weight_entry.dart';
 import 'package:healthylife/services/account_scope.dart';
 import 'package:healthylife/services/api/api_client.dart';
 import 'package:healthylife/services/api/api_config.dart';
@@ -83,11 +84,23 @@ class _FakeAuth extends AuthService {
 class _Calls {
   final List<http.Request> requests = <http.Request>[];
 
+  /// The rows `GET /api/weight` answers with.
+  List<Map<String, Object?>> rows = const <Map<String, Object?>>[];
+
   ApiSync sync({int status = 200}) => ApiSync(
     client: ApiClient(
       config: _config,
       httpClient: MockClient((http.Request request) async {
         requests.add(request);
+        if (request.method == 'GET') {
+          return http.Response(
+            jsonEncode(<String, Object?>{'succeeded': true, 'data': rows}),
+            200,
+            headers: <String, String>{
+              'content-type': 'application/json; charset=utf-8',
+            },
+          );
+        }
         return http.Response(
           jsonEncode(<String, Object?>{'succeeded': true}),
           status,
@@ -174,7 +187,7 @@ void main() {
     expect((await repository.getEntries()).single.weightKg, 78);
   });
 
-  test('the graph, the edits, the deletes and the target stay on the device', () async {
+  test('the target stays on the device and an unmatched row is never written', () async {
     final _Calls calls = _Calls();
     ApiSync.instance = calls.sync();
     final ServerWeightRepository repository = ServerWeightRepository(
@@ -194,8 +207,113 @@ void main() {
     await repository.deleteEntry(entry.id);
     expect(await repository.getEntries(), isEmpty);
 
-    // Only the add reached the API: there is no update, delete or target
-    // endpoint.
-    expect(calls.requests.length, 1);
+    // Only the add is a write: the account listed no row for this
+    // measurement, so there is nothing to edit or delete there, and the target
+    // weight has no endpoint at all.
+    final List<http.Request> writes = calls.requests
+        .where((http.Request request) => request.method != 'GET')
+        .toList();
+    expect(writes.length, 1);
+    expect(writes.single.method, 'POST');
+  });
+
+  test('an edit is sent to the row the device already knows', () async {
+    final _Calls calls = _Calls();
+    ApiSync.instance = calls.sync();
+    final LocalWeightRepository local = LocalWeightRepository();
+    final ServerWeightRepository repository = ServerWeightRepository(
+      local: local,
+    );
+    await repository.addEntry(weightKg: 82.5, recordedAt: DateTime(2026, 12, 11));
+    final WeightEntry saved = (await repository.getEntries()).single;
+    await local.updateEntry(saved.copyWith(serverId: 7));
+    calls.requests.clear();
+
+    await repository.updateEntry(
+      saved.copyWith(weightKg: 81, serverId: 7, updatedAt: DateTime(2026, 12, 12)),
+    );
+
+    expect(calls.requests.single.method, 'PUT');
+    expect(calls.requests.single.url.path, '/api/weight/7');
+    expect(jsonDecode(calls.requests.single.body), <String, double>{
+      'weightKg': 81.0,
+    });
+    expect((await repository.getEntries()).single.weightKg, 81);
+  });
+
+  test('a measurement with no row yet is matched to its row by day and kilos', () async {
+    final _Calls calls = _Calls()
+      ..rows = <Map<String, Object?>>[
+        <String, Object?>{
+          'id': 12,
+          'weightKg': 82.5,
+          'recordedAt': '2026-12-11T00:00:00',
+          'loggedAt': '2026-12-11T08:00:00',
+        },
+      ];
+    ApiSync.instance = calls.sync();
+    final ServerWeightRepository repository = ServerWeightRepository(
+      local: LocalWeightRepository(),
+    );
+    await repository.addEntry(weightKg: 82.5, recordedAt: DateTime(2026, 12, 11));
+    calls.requests.clear();
+
+    final WeightEntry saved = (await repository.getEntries()).single;
+    await repository.updateEntry(saved.copyWith(weightKg: 80));
+
+    final List<http.Request> writes = calls.requests
+        .where((http.Request request) => request.method != 'GET')
+        .toList();
+    expect(writes.single.method, 'PUT');
+    expect(writes.single.url.path, '/api/weight/12');
+    expect((await repository.getEntries()).single.serverId, 12);
+  });
+
+  test('a delete removes the row from the account and the device', () async {
+    final _Calls calls = _Calls();
+    ApiSync.instance = calls.sync();
+    final LocalWeightRepository local = LocalWeightRepository();
+    final ServerWeightRepository repository = ServerWeightRepository(
+      local: local,
+    );
+    await repository.addEntry(weightKg: 78, recordedAt: DateTime(2026, 12, 11));
+    final WeightEntry saved = (await repository.getEntries()).single;
+    await local.updateEntry(saved.copyWith(serverId: 9));
+    calls.requests.clear();
+
+    await repository.deleteEntry(saved.id);
+
+    expect(calls.requests.single.method, 'DELETE');
+    expect(calls.requests.single.url.path, '/api/weight/9');
+    expect(await repository.getEntries(), isEmpty);
+  });
+
+  test('a measurement the account never took is only removed from the device', () async {
+    AuthService.instance = _FakeAuth(null);
+    final _Calls calls = _Calls();
+    ApiSync.instance = calls.sync();
+    final ServerWeightRepository repository = ServerWeightRepository(
+      local: LocalWeightRepository(),
+    );
+    await repository.addEntry(weightKg: 78, recordedAt: DateTime(2026, 12, 11));
+    final WeightEntry saved = (await repository.getEntries()).single;
+    calls.requests.clear();
+
+    await repository.deleteEntry(saved.id);
+
+    expect(calls.requests, isEmpty);
+    expect(await repository.getEntries(), isEmpty);
+  });
+
+  test('the server id survives being written to the device', () async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final LocalWeightRepository local = LocalWeightRepository();
+    await local.addEntry(weightKg: 80, recordedAt: DateTime(2026, 12, 11));
+    final WeightEntry saved = (await local.getEntries()).single;
+    await local.updateEntry(saved.copyWith(serverId: 21));
+
+    final WeightEntry read = (await LocalWeightRepository().getEntries()).single;
+    expect(read.serverId, 21);
+    expect(read.weightKg, 80);
   });
 }

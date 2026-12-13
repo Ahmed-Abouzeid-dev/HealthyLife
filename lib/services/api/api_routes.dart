@@ -81,6 +81,7 @@ abstract final class ApiRoutes {
   // Profile and weight
   static const String profile = '/api/Profile';
   static const String weight = '/api/weight';
+  static String weightEntry(int id) => '/api/weight/$id';
 
   // Nutrition and the rest of the platform
   static const String dashboard = '/api/Dashboard';
