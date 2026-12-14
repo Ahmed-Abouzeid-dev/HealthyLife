@@ -34,12 +34,16 @@ class ApiConfig {
   /// network does not leave a screen spinning forever.
   final Duration requestTimeout;
 
+  /// The address the app is really talking to, after any build-time override
+  /// and with the trailing slash taken off. This is what the launch line
+  /// prints, so a build can be checked without reading the source.
+  String get effectiveBaseUrl => baseUrl.endsWith('/')
+      ? baseUrl.substring(0, baseUrl.length - 1)
+      : baseUrl;
+
   /// The full URL for an API path such as `/api/Auth/login`.
   Uri uri(String path) {
-    final String root = baseUrl.endsWith('/')
-        ? baseUrl.substring(0, baseUrl.length - 1)
-        : baseUrl;
     final String tail = path.startsWith('/') ? path : '/$path';
-    return Uri.parse('$root$tail');
+    return Uri.parse('$effectiveBaseUrl$tail');
   }
 }

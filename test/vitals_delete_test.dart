@@ -86,12 +86,11 @@ class _FakeAuth extends AuthService {
 }
 
 class _Calls {
-  _Calls({this.deleteStatus = 200, this.deleteBody, this.throwOnDelete = false});
+  _Calls({this.deleteStatus = 200, this.throwOnDelete = false});
 
   final List<http.Request> requests = <http.Request>[];
   List<Map<String, Object?>> rows = const <Map<String, Object?>>[];
   int deleteStatus;
-  Object? deleteBody;
   bool throwOnDelete;
 
   ApiSync sync() => ApiSync(
@@ -106,7 +105,7 @@ class _Calls {
           throw http.ClientException('offline');
         }
         return _json(
-          deleteBody ?? <String, Object?>{'succeeded': true, 'data': true},
+          <String, Object?>{'succeeded': true, 'data': true},
           status: deleteStatus,
         );
       }),

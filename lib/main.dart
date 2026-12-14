@@ -12,6 +12,7 @@ import 'screens/auth/login_screen.dart';
 import 'screens/home/home_screen.dart';
 import 'screens/profile/personal_information_screen.dart';
 import 'services/api/api_auth_service.dart';
+import 'services/api/api_config.dart';
 import 'services/auth_service.dart';
 import 'services/profile_store.dart';
 import 'services/reminders/reminder_coordinator.dart';
@@ -21,6 +22,11 @@ import 'services/storage/data_integrity.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // One line at launch saying which backend this build talks to, after any
+  // --dart-define override. It is the quickest way to tell a build pointed at
+  // the wrong server from a broken one, and it prints in every mode.
+  debugPrint('[HealthyLife] API base: ${ApiConfig.live.effectiveBaseUrl}');
 
   // Accounts live on the backend from here on: sign-in, sign-up and the tokens
   // all go through the API. The screens keep talking to AuthService.instance.
