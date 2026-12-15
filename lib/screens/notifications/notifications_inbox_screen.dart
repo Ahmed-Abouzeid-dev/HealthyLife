@@ -182,6 +182,7 @@ class _NotificationRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     final bool unread = !notification.isRead;
     return Dismissible(
       key: ValueKey<int>(notification.id),
@@ -335,6 +336,7 @@ class _NotificationTypeTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     final (IconData icon, Color colour) = switch (type) {
       'Water' || 'WaterReminder' => (
         Icons.water_drop_rounded,
@@ -374,7 +376,8 @@ class _NotificationsMessage extends StatelessWidget {
   final VoidCallback? onAction;
 
   @override
-  Widget build(BuildContext context) => Center(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, Center(
     child: Padding(
       padding: const EdgeInsets.all(24),
       child: Column(
@@ -430,5 +433,5 @@ class _NotificationsMessage extends StatelessWidget {
         ],
       ),
     ),
-  );
+  ));
 }

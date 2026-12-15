@@ -176,6 +176,7 @@ class _WeeklySleepChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     final minutesByDay = List<int>.filled(7, 0);
     for (final record in records) {
       // The weekly chart attributes a sleep session to the day the user woke up.

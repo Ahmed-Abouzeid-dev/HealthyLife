@@ -570,6 +570,7 @@ class _DateNavigator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     return Row(
       children: <Widget>[
         IconButton.filledTonal(
@@ -654,7 +655,8 @@ class _QuickAddButton extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) => Material(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, Material(
     color: appPalette.surface,
     borderRadius: BorderRadius.circular(16),
     child: InkWell(
@@ -683,7 +685,7 @@ class _QuickAddButton extends StatelessWidget {
         ),
       ),
     ),
-  );
+  ));
 }
 
 class _WaterEntryRow extends StatelessWidget {
@@ -697,7 +699,8 @@ class _WaterEntryRow extends StatelessWidget {
   final VoidCallback onDelete;
 
   @override
-  Widget build(BuildContext context) => WaterTile(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, WaterTile(
     child: ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 0, vertical: 1),
       leading: const WaterEntryIcon(size: 40),
@@ -720,7 +723,7 @@ class _WaterEntryRow extends StatelessWidget {
         icon: Icon(Icons.delete_outline_rounded, size: 21, color: waterMuted),
       ),
     ),
-  );
+  ));
 }
 
 class _ErrorState extends StatelessWidget {
@@ -729,7 +732,8 @@ class _ErrorState extends StatelessWidget {
   final VoidCallback onRetry;
 
   @override
-  Widget build(BuildContext context) => Center(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, Center(
     child: Padding(
       padding: const EdgeInsets.all(26),
       child: Column(
@@ -747,5 +751,5 @@ class _ErrorState extends StatelessWidget {
         ],
       ),
     ),
-  );
+  ));
 }

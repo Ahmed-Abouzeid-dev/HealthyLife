@@ -95,6 +95,7 @@ class _ActivityStatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     return Container(
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(

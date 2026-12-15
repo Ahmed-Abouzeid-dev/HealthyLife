@@ -96,6 +96,7 @@ class _WeightEntrySheetState extends State<_WeightEntrySheet> {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: Container(
@@ -317,6 +318,7 @@ class _WeightTargetSheetState extends State<_WeightTargetSheet> {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: Container(

@@ -304,11 +304,12 @@ class NutritionCard extends StatelessWidget {
   final EdgeInsetsGeometry padding;
 
   @override
-  Widget build(BuildContext context) => AppSurfaceCard(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, AppSurfaceCard(
     padding: padding,
     borderColor: nutritionBorder.withValues(alpha: 0.8),
     child: child,
-  );
+  ));
 }
 
 class NutritionPrimaryButton extends StatelessWidget {
@@ -323,7 +324,8 @@ class NutritionPrimaryButton extends StatelessWidget {
   final IconData? icon;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, SizedBox(
     width: double.infinity,
     height: 50,
     child: FilledButton.icon(
@@ -337,7 +339,7 @@ class NutritionPrimaryButton extends StatelessWidget {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
       ),
     ),
-  );
+  ));
 }
 
 class NutritionSectionTitle extends StatelessWidget {
@@ -352,7 +354,8 @@ class NutritionSectionTitle extends StatelessWidget {
   final VoidCallback? onAction;
 
   @override
-  Widget build(BuildContext context) => Row(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, Row(
     children: <Widget>[
       Expanded(
         child: Text(
@@ -386,7 +389,7 @@ class NutritionSectionTitle extends StatelessWidget {
             ),
           ),
     ],
-  );
+  ));
 }
 
 class NutritionFoodThumb extends StatelessWidget {
@@ -396,6 +399,7 @@ class NutritionFoodThumb extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     final url = imageUrl?.trim() ?? '';
     return Container(
       width: size,
@@ -437,6 +441,7 @@ class NutritionProgressRing extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     final progress = NutritionValues.safeProgress(consumed, target);
     final targetText = target == null ? '—' : nutritionNumber(target);
     return SizedBox(
@@ -520,6 +525,7 @@ class NutritionMacroTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     final progress = NutritionValues.safeProgress(consumed, target);
     final localizedUnit = nutritionUnit(context, unit);
     return Expanded(
@@ -613,7 +619,8 @@ class NutritionEmptyState extends StatelessWidget {
   final VoidCallback? onAction;
 
   @override
-  Widget build(BuildContext context) => Padding(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, Padding(
     padding: const EdgeInsets.symmetric(vertical: 26, horizontal: 12),
     child: Column(
       children: <Widget>[
@@ -648,7 +655,7 @@ class NutritionEmptyState extends StatelessWidget {
         ],
       ],
     ),
-  );
+  ));
 }
 
 class NutritionErrorState extends StatelessWidget {
@@ -661,7 +668,8 @@ class NutritionErrorState extends StatelessWidget {
   final VoidCallback onRetry;
 
   @override
-  Widget build(BuildContext context) => Padding(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, Padding(
     padding: const EdgeInsets.all(24),
     child: Column(
       mainAxisSize: MainAxisSize.min,
@@ -676,7 +684,7 @@ class NutritionErrorState extends StatelessWidget {
         TextButton(onPressed: onRetry, child: Text(appRetryLabel(context))),
       ],
     ),
-  );
+  ));
 }
 
 class NutritionFoodRow extends StatelessWidget {
@@ -697,7 +705,8 @@ class NutritionFoodRow extends StatelessWidget {
   final bool isFavorite;
 
   @override
-  Widget build(BuildContext context) => ListTile(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, ListTile(
     onTap: onTap,
     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
     leading: NutritionFoodThumb(imageUrl: food.imageUrl, size: 50),
@@ -731,5 +740,5 @@ class NutritionFoodRow extends StatelessWidget {
                     : Icons.chevron_right_rounded,
                 color: isFavorite ? appPalette.purple : nutritionMuted,
               )),
-  );
+  ));
 }

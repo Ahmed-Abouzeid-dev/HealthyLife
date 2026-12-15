@@ -8,6 +8,7 @@ import '../../services/profile_data_store.dart';
 import '../../services/repositories.dart';
 import '../../services/water_prediction_repository.dart';
 import 'water_ui.dart';
+import '../../app/app_palette.dart';
 
 /// The drinking-water target the AI service works out for this person.
 ///
@@ -105,6 +106,7 @@ class _WaterPredictionCardState extends State<WaterPredictionCard> {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     return WaterCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

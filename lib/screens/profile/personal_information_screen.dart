@@ -370,6 +370,7 @@ class _GenderButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     return OutlinedButton(
       onPressed: onTap,
       style: OutlinedButton.styleFrom(

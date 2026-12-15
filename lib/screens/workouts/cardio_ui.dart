@@ -138,6 +138,7 @@ class _CardioChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     return Semantics(
       button: true,
       selected: active,
@@ -189,6 +190,7 @@ class CardioTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     final textColor = color ?? WorkoutColors.muted;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
@@ -236,6 +238,7 @@ class CardioWeekStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     final total = cardioWeekMinutes(week);
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 13, 14, 13),
@@ -310,6 +313,7 @@ class _DayCell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     final hasMinutes = minutes != null && minutes! > 0;
     return Column(
       children: <Widget>[
@@ -363,6 +367,7 @@ class CardioActivityCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     return Material(
       color: appPalette.surface,
       borderRadius: BorderRadius.circular(18),
@@ -503,6 +508,7 @@ class _CardioVisual extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     final image = activity.imageAsset;
     if (image != null && image.isNotEmpty) {
       return ClipRRect(
@@ -548,6 +554,7 @@ class CardioSessionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     final parts = <String>[
       workoutMinutesLabel(context, session.minutes),
       if (session.distanceKm != null && session.distanceKm! > 0)

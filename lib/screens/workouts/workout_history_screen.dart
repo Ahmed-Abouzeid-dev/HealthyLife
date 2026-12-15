@@ -321,6 +321,7 @@ class _PeriodChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     return Semantics(
       button: true,
       selected: active,
@@ -361,7 +362,8 @@ class _ErrorState extends StatelessWidget {
   final VoidCallback onRetry;
 
   @override
-  Widget build(BuildContext context) => Center(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, Center(
     child: Padding(
       padding: const EdgeInsets.all(24),
       child: Column(
@@ -379,5 +381,5 @@ class _ErrorState extends StatelessWidget {
         ],
       ),
     ),
-  );
+  ));
 }

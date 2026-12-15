@@ -279,7 +279,8 @@ class _SleepGoalCard extends StatelessWidget {
   final VoidCallback onEdit;
 
   @override
-  Widget build(BuildContext context) => SleepCard(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, SleepCard(
     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
     child: Row(
       children: <Widget>[
@@ -327,7 +328,7 @@ class _SleepGoalCard extends StatelessWidget {
         ),
       ],
     ),
-  );
+  ));
 }
 
 class _SleepGoalDialog extends StatefulWidget {
@@ -383,7 +384,8 @@ class _SleepGoalDialogState extends State<_SleepGoalDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, AlertDialog(
     title: Text(tr(context, 'setSleepGoal')),
     content: Column(
       mainAxisSize: MainAxisSize.min,
@@ -423,7 +425,7 @@ class _SleepGoalDialogState extends State<_SleepGoalDialog> {
       ),
       FilledButton(onPressed: _save, child: Text(tr(context, 'save'))),
     ],
-  );
+  ));
 }
 
 /// "Last Night's Sleep" only for a record that ended today and lasted a
@@ -451,7 +453,8 @@ class _LatestSleepCard extends StatelessWidget {
   final SleepRecord record;
 
   @override
-  Widget build(BuildContext context) => SleepCard(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, SleepCard(
     padding: const EdgeInsets.all(16),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -514,7 +517,7 @@ class _LatestSleepCard extends StatelessWidget {
         ),
       ],
     ),
-  );
+  ));
 }
 
 class _SleepTimeStat extends StatelessWidget {
@@ -529,7 +532,8 @@ class _SleepTimeStat extends StatelessWidget {
   final String value;
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
     decoration: BoxDecoration(
       color: appPalette.background,
@@ -570,7 +574,7 @@ class _SleepTimeStat extends StatelessWidget {
         ),
       ],
     ),
-  );
+  ));
 }
 
 class _SleepHomeError extends StatelessWidget {
@@ -580,7 +584,8 @@ class _SleepHomeError extends StatelessWidget {
   final VoidCallback onRetry;
 
   @override
-  Widget build(BuildContext context) => SleepCard(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, SleepCard(
     child: Column(
       children: <Widget>[
         Icon(Icons.cloud_off_rounded, color: sleepMuted, size: 35),
@@ -594,5 +599,5 @@ class _SleepHomeError extends StatelessWidget {
         OutlinedButton(onPressed: onRetry, child: Text(appRetryLabel(context))),
       ],
     ),
-  );
+  ));
 }

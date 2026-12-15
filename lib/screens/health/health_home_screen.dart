@@ -18,6 +18,7 @@ class HealthHomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     return Scaffold(
       backgroundColor: appPalette.background,
       appBar: AppPageHeader(
@@ -149,6 +150,7 @@ class _SectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     return Material(
       color: appPalette.surface,
       borderRadius: BorderRadius.circular(20),

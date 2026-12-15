@@ -22,7 +22,8 @@ class WorkoutPlanStat extends StatelessWidget {
   final String label;
 
   @override
-  Widget build(BuildContext context) => WorkoutGlassCard(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, WorkoutGlassCard(
     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 12),
     child: Column(
       children: <Widget>[
@@ -49,14 +50,15 @@ class WorkoutPlanStat extends StatelessWidget {
         ),
       ],
     ),
-  );
+  ));
 }
 
 class WorkoutMiniChip extends StatelessWidget {
   const WorkoutMiniChip({super.key, required this.text});
   final String text;
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
     decoration: BoxDecoration(
       color: WorkoutColors.paleBlue,
@@ -70,7 +72,7 @@ class WorkoutMiniChip extends StatelessWidget {
         fontWeight: FontWeight.w800,
       ),
     ),
-  );
+  ));
 }
 
 class WorkoutDayChip extends StatelessWidget {
@@ -90,7 +92,8 @@ class WorkoutExercisePreviewCard extends StatelessWidget {
   final int index;
 
   @override
-  Widget build(BuildContext context) => WorkoutGlassCard(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, WorkoutGlassCard(
     padding: const EdgeInsets.all(11),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -160,7 +163,7 @@ class WorkoutExercisePreviewCard extends StatelessWidget {
         ),
       ],
     ),
-  );
+  ));
 }
 
 class WorkoutDayPreviewRow extends StatelessWidget {
@@ -169,6 +172,7 @@ class WorkoutDayPreviewRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     final dayLabel = workoutIsArabic(context)
         ? 'اليوم ${day.dayNumber} • ${day.dayAr}'
         : 'Day ${day.dayNumber} • ${day.dayEn}';
@@ -245,6 +249,7 @@ class WorkoutScheduleDayCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     final image = day.exercises.isEmpty ? null : day.exercises.first.imageAsset;
     final dayLabel = workoutIsArabic(context)
         ? 'اليوم ${day.dayNumber} • ${day.dayAr}'

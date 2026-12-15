@@ -136,11 +136,12 @@ class SleepCard extends StatelessWidget {
   final EdgeInsetsGeometry padding;
 
   @override
-  Widget build(BuildContext context) => AppSurfaceCard(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, AppSurfaceCard(
     padding: padding,
     borderColor: sleepBorder.withValues(alpha: 0.8),
     child: child,
-  );
+  ));
 }
 
 class SleepPrimaryButton extends StatelessWidget {
@@ -156,7 +157,8 @@ class SleepPrimaryButton extends StatelessWidget {
   final IconData? icon;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, SizedBox(
     width: double.infinity,
     height: 52,
     child: FilledButton.icon(
@@ -170,7 +172,7 @@ class SleepPrimaryButton extends StatelessWidget {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
       ),
     ),
-  );
+  ));
 }
 
 class SleepSectionTitle extends StatelessWidget {
@@ -186,7 +188,8 @@ class SleepSectionTitle extends StatelessWidget {
   final VoidCallback? onAction;
 
   @override
-  Widget build(BuildContext context) => Row(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, Row(
     children: <Widget>[
       Expanded(
         child: Text(
@@ -207,7 +210,7 @@ class SleepSectionTitle extends StatelessWidget {
           ),
         ),
     ],
-  );
+  ));
 }
 
 class SleepIconTile extends StatelessWidget {
@@ -217,7 +220,8 @@ class SleepIconTile extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, Container(
     width: size,
     height: size,
     decoration: BoxDecoration(
@@ -225,7 +229,7 @@ class SleepIconTile extends StatelessWidget {
       borderRadius: BorderRadius.circular(14),
     ),
     child: Icon(icon, color: sleepBlue, size: size * 0.53),
-  );
+  ));
 }
 
 class SleepQualityBadge extends StatelessWidget {
@@ -235,6 +239,7 @@ class SleepQualityBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     final color = sleepQualityColor(quality);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
@@ -268,6 +273,7 @@ class SleepHeroHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     final topInset = MediaQuery.paddingOf(context).top;
     return Container(
       width: double.infinity,
@@ -377,7 +383,8 @@ class SleepEmptyState extends StatelessWidget {
   final VoidCallback? onAction;
 
   @override
-  Widget build(BuildContext context) => Column(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, Column(
     children: <Widget>[
       Container(
         width: 62,
@@ -406,5 +413,5 @@ class SleepEmptyState extends StatelessWidget {
         OutlinedButton(onPressed: onAction, child: Text(actionLabel!)),
       ],
     ],
-  );
+  ));
 }

@@ -131,6 +131,7 @@ class _WeightTrendChartState extends State<WeightTrendChart> {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     final bounds = _bounds();
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {

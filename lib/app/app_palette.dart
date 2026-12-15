@@ -266,3 +266,12 @@ AppPalette get appPalette => AppPalette.current;
 /// registers the theme dependency, so switching light/dark repaints the screen
 /// that is already open instead of waiting for the next navigation.
 void watchAppPalette(BuildContext context) => AppPalette.of(context);
+
+/// [watchAppPalette] for a widget whose whole build is one expression.
+///
+/// Returns [child] untouched, so a one-line build can register the dependency
+/// without being rewritten into a block.
+Widget watchAppPaletteThen(BuildContext context, Widget child) {
+  watchAppPalette(context);
+  return child;
+}

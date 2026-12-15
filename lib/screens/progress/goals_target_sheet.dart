@@ -16,6 +16,7 @@ class _WeeklyTargetSheetState extends State<_WeeklyTargetSheet> {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     return Container(
       padding: const EdgeInsetsDirectional.fromSTEB(18, 12, 18, 20),
       decoration: BoxDecoration(

@@ -456,7 +456,8 @@ class _InfoChip extends StatelessWidget {
   final String label;
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
     decoration: BoxDecoration(
       color: WorkoutColors.paleBlue,
@@ -477,5 +478,5 @@ class _InfoChip extends StatelessWidget {
         ),
       ],
     ),
-  );
+  ));
 }

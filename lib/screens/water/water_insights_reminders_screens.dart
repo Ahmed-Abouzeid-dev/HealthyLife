@@ -478,7 +478,8 @@ class _WaterRemindersScreenState extends State<WaterRemindersScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Theme(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, Theme(
     data: AppTheme.of(appPalette),
     child: Scaffold(
       appBar: AppPageHeader(title: tr(context, 'waterReminders2')),
@@ -591,5 +592,5 @@ class _WaterRemindersScreenState extends State<WaterRemindersScreen> {
               ],
             ),
     ),
-  );
+  ));
 }
