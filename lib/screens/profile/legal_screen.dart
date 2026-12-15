@@ -18,10 +18,7 @@ class LegalScreen extends StatelessWidget {
     final sections = <List<String>>[
       [
         tr(context, 'privacy'),
-        tr(
-          context,
-          'yourProfileAndHealthDataAreStoredOnThisDeviceOnlyNothingIsSentToAServerTodayDeletingYourAccountFromSettingsRemovesEverythingThatAccountStoredOnThisDevice',
-        ),
+        tr(context, 'whereYourDataLivesBody'),
       ],
       [
         tr(context, 'notifications'),

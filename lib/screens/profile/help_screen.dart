@@ -35,13 +35,6 @@ class HelpScreen extends StatelessWidget {
           'youCanDeleteYourAccountAndEverythingItStoredFromSettingsAccount',
         ),
       ],
-      [
-        tr(context, 'notAvailableYet'),
-        tr(
-          context,
-          'foodSearchCardioWorkoutsAndTheExerciseAssistantNeedTheAccountServerTheyWillWorkHereOnceItIsConnected',
-        ),
-      ],
     ];
 
     return Directionality(

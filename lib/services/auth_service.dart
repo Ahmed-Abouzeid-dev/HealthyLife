@@ -128,8 +128,9 @@ class AuthResult {
 ///    [AuthService.instance] in `main()` before the first frame.
 /// 2. Keep the JWT and the refresh token in [SecureStore], never in
 ///    SharedPreferences.
-/// 3. Flip [isServerConnected] to true so email reset and Google sign-in stop
-///    saying "not available yet".
+/// 3. [isServerConnected] tells the screens whether reset and Google sign-in
+///    are handled by the server; it is true in the app, which runs on
+///    [ApiAuthService].
 /// 4. `account.id` stays the storage scope for health data (see
 ///    [AccountScope]), so local data must be migrated to the server account id
 ///    when the API starts returning real ids.

@@ -85,7 +85,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         _step = 1;
         _notice = result.message;
       } else {
-        _error = result.message ?? tr(context, 'resetNotConnected');
+        _error = result.message ?? tr(context, 'resetEmailNotSent');
       }
     });
   }
@@ -142,7 +142,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         _step = 3;
         _notice = result.message ?? tr(context, 'passwordUpdated');
       } else {
-        _error = result.message ?? tr(context, 'resetNotConnected');
+        _error = result.message ?? tr(context, 'resetEmailNotSent');
       }
     });
   }

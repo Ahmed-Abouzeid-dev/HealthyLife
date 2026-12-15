@@ -209,7 +209,7 @@ const Map<String, List<String>> _homeStrings = {
   'activeCalories': ['Active Calories', 'السعرات المحروقة بالنشاط'],
   'activeCaloriesValue': ['—', '—'],
   'sampleDataNotice': [
-    'Step and activity data is not connected yet. These numbers will fill in when a step source is added.',
-    'بيانات الخطوات والنشاط غير متصلة حتى الآن. ستُملأ هذه الأرقام عند اتصال مصدر للخطوات.',
+    "Steps come from your phone's health app. Distance and active calories are not worked out yet.",
+    'الخطوات تُقرأ من تطبيق الصحة على هاتفك. المسافة والسعرات المحروقة لم تُحسب بعد.',
   ],
 };
