@@ -389,7 +389,7 @@ class _CurrentPlanCard extends StatelessWidget {
                 // stays white with the brand blue on it instead of following
                 // the surface colour into the dark theme.
                 backgroundColor: appPalette.onPrimary,
-                foregroundColor: const Color(0xFF1748D8),
+                foregroundColor: appPalette.onWhiteAccent,
                 elevation: 0,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(22),
