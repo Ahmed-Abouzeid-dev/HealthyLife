@@ -21,6 +21,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.border,
     required this.accent,
     required this.navActive,
+    required this.onWhiteAccent,
     required this.primary,
     required this.primaryDark,
     required this.onPrimary,
@@ -60,6 +61,11 @@ class AppPalette extends ThemeExtension<AppPalette> {
   /// The colour of the active tab in the bottom bar. On a dark background the
   /// pale accent reads as grey, so it gets its own stronger blue.
   final Color navActive;
+
+  /// The brand blue to print on a white surface, such as the label on the
+  /// white button that sits on the blue plan card. It stays dark in both
+  /// themes because the surface under it stays white.
+  final Color onWhiteAccent;
 
   /// Blue used for filled buttons and highlights.
   final Color primary;
@@ -107,6 +113,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     border: Color(0xFFD7E0EF),
     accent: Color(0xFF245BFF),
     navActive: Color(0xFF245BFF),
+    onWhiteAccent: Color(0xFF1748D8),
     primary: Color(0xFF245BFF),
     primaryDark: Color(0xFF1748D8),
     onPrimary: Color(0xFFFFFFFF),
@@ -135,6 +142,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     border: Color(0xFF33415E),
     accent: Color(0xFF7A9BFF),
     navActive: Color(0xFF4C82FF),
+    onWhiteAccent: Color(0xFF1748D8),
     primary: Color(0xFF2F62FF),
     primaryDark: Color(0xFF2F62FF),
     onPrimary: Color(0xFFFFFFFF),
@@ -185,6 +193,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
     Color? border,
     Color? accent,
     Color? navActive,
+    Color? onWhiteAccent,
     Color? primary,
     Color? primaryDark,
     Color? onPrimary,
@@ -212,6 +221,7 @@ class AppPalette extends ThemeExtension<AppPalette> {
       border: border ?? this.border,
       accent: accent ?? this.accent,
       navActive: navActive ?? this.navActive,
+      onWhiteAccent: onWhiteAccent ?? this.onWhiteAccent,
       primary: primary ?? this.primary,
       primaryDark: primaryDark ?? this.primaryDark,
       onPrimary: onPrimary ?? this.onPrimary,

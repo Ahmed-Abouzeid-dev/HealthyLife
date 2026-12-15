@@ -1189,7 +1189,7 @@ class _NutritionRecipeBuilderScreenState
             ),
           ..._results.map(
             (food) => Card(
-              color: appPalette.onPrimary,
+              color: appPalette.elevated,
               child: ListTile(
                 title: Text(
                   food.nameFor(Localizations.localeOf(context).languageCode),
