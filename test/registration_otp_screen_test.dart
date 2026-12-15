@@ -281,7 +281,7 @@ void main() {
 
     expect(
       tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
-      AppPalette.dark.surface,
+      AppPalette.dark.background,
     );
     expect(
       tester.widget<Text>(find.text('Verify your email')).style?.color,
