@@ -452,8 +452,8 @@ const Map<String, List<String>> appStringsAD = <String, List<String>>{
   'add': ['Add', 'إضافة'],
   'accountsAndHealthDataAreStoredOnThisDeviceConnectingTheAccountServerIsTheNextStep':
       [
-        'Accounts and health data are stored on this device. Connecting the account server is the next step.',
-        'الحساب وبياناتك الصحية محفوظين على هذا الجهاز. الخطوة التالية ربط الخادم.',
+        'Your account and the records you save are stored on this device and sent to your account on the server.',
+        'حسابك والسجلات التي تحفظها محفوظة على هذا الجهاز وتُرسل إلى حسابك على الخادم.',
       ],
   'app_theme_mode_0': ['Light', 'فاتح'],
   'app_theme_mode_1': ['Dark', 'غامق'],
@@ -500,9 +500,5 @@ const Map<String, List<String>> appStringsAD = <String, List<String>>{
   'barcodeSourceLine': ['Values from {0}', 'القيم من {0}'],
   'addThisToTheMeal': ['Add this to the meal', 'أضف هذا إلى الوجبة'],
 
-  'barcodeLookupUnavailable': [
-    'Barcode lookup is not connected yet. You can enter the calories by hand.',
-    'قراءة الباركود غير متصلة بعد. يمكنك إدخال السعرات يدويًا.',
-  ],
   'addCaloriesManually': ['Add calories manually', 'أضف السعرات يدويًا'],
 };

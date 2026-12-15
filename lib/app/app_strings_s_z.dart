@@ -468,16 +468,16 @@ const Map<String, List<String>> appStringsSZ = <String, List<String>>{
   'saveRecipe': ['Save Recipe', 'حفظ الوصفة'],
   'thisPermanentlyClearsNutritionRecordsStoredLocallyForThisPrototypeItDoesNotDeleteBackendData':
       [
-        'This permanently clears Nutrition records stored locally for this prototype. It does not delete backend data.',
-        'سيحذف هذا سجلات التغذية المحفوظة محليًا في النموذج التجريبي. لن يحذف بيانات الخادم.',
+        'This clears the nutrition records kept on this device. Records already sent to your account stay there until you delete them or delete the account.',
+        'هذا يمسح سجلات التغذية المحفوظة على هذا الجهاز. أما السجلات التي أُرسلت إلى حسابك فتبقى هناك حتى تحذفها أو تحذف الحساب.',
       ],
   'thisBuildUsesLocalStorageForLogsAndCustomFoodsTheFoodDatabaseApiIsNotConnectedYetNoSampleFoodsAreInserted':
       [
-        'This build uses local storage for logs and custom foods. The food database/API is not connected yet; no sample foods are inserted.',
-        'هذا الإصدار يحفظ السجلات والأطعمة المخصصة محليًا. قاعدة بيانات الأطعمة وواجهة API غير متصلتين بعد، ولا تتم إضافة أطعمة تجريبية.',
+        'Your food entries and the custom foods you add are kept on this device and sent to your account. Searching the food list asks the account server, and the foods you already have stay usable offline.',
+        'مدخلات الطعام والأطعمة المخصصة التي تضيفها محفوظة على هذا الجهاز وتُرسل إلى حسابك. البحث في قائمة الأطعمة يستعلم خادم الحساب، والأطعمة الموجودة لديك تبقى متاحة دون اتصال.',
       ],
   'thePhotoIsSavedWithThisEntryAsAReferenceTypeTheNameAndTheCaloriesYourself': [
-    'The photo is saved with this entry as a reference. Type the name and the calories yourself.',
+    'The photo is saved with this entry as a reference. Reading the photo is not turned on yet, so type the name and the calories yourself.',
     'تُحفظ الصورة مع الوجبة كمرجع. اكتب اسم الطعام والسعرات بنفسك.',
   ],
   'searchFoods': ['Search foods', 'ابحث عن الطعام'],
@@ -507,17 +507,12 @@ const Map<String, List<String>> appStringsSZ = <String, List<String>>{
     'حدد الوزن الذي تريد الوصول إليه، وسيُظهر لك الشريط مدى قربك منه.',
   ],
   'version': ['Version', 'الإصدار'],
-  'yourProfileAndHealthDataAreStoredOnThisDeviceOnlyNothingIsSentToAServerTodayDeletingYourAccountFromSettingsRemovesEverythingThatAccountStoredOnThisDevice':
-      [
-        'Your profile and health data are stored on this device only. Nothing is sent to a server today. Deleting your account from Settings removes everything that account stored on this device.',
-        'بياناتك الشخصية وبياناتك الصحية محفوظة على هذا الجهاز فقط. لا يُرسَل أي شيء إلى أي خادم حالياً. حذف الحساب من الإعدادات يحذف كل ما خزّنه هذا الحساب على الجهاز.',
-      ],
   'terms': ['Terms', 'الشروط'],
   'yourData': ['Your data', 'بياناتك'],
   'youCanChangeOrDeleteYourAccountDataFromSettingsAtAnyTimeWhenTheAccountServerIsConnectedTheSameActionsWillAlsoApplyToYourAccountOnTheServer':
       [
-        'You can change or delete your account data from Settings at any time. When the account server is connected, the same actions will also apply to your account on the server.',
-        'تقدر تعدّل أو تحذف بيانات حسابك من الإعدادات في أي وقت. عند اتصال الخادم، ستُطبَّق الإجراءات نفسها على حسابك على الخادم أيضاً.',
+        'You can change or delete your account data from Settings at any time. Deleting the account removes it and what it stored on the server.',
+        'يمكنك تعديل بيانات حسابك أو حذفها من الإعدادات في أي وقت. حذف الحساب يزيله ويزيل ما خزّنه على الخادم.',
       ],
   'whereYourDataLives': ['Where your data lives', 'مكان بياناتك'],
   'whereYourDataLivesBody': [

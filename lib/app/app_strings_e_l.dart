@@ -39,10 +39,6 @@ const Map<String, List<String>> appStringsEL = <String, List<String>>{
     'Google sign-in did not work. Try again, or sign in with your email.',
     'تعذّر تسجيل الدخول باستخدام Google. حاول مرة أخرى أو استخدم بريدك.',
   ],
-  'googleNotConnected': [
-    'Google sign-in is not available yet.',
-    'تسجيل الدخول باستخدام Google غير متاح بعد.',
-  ],
   'invalidCredentials': [
     'Incorrect email or password.',
     'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
@@ -310,11 +306,6 @@ const Map<String, List<String>> appStringsEL = <String, List<String>>{
       [
         'HealthyLife is a personal tracking app. It does not give medical advice or replace a doctor. Talk to a specialist before changing your training, food or sleep based on what the app shows.',
         'HealthyLife تطبيق لمتابعة عاداتك الشخصية. لا يقدم نصيحة طبية وليس بديلاً عن الطبيب. استشر مختصاً قبل تغيير تمرينك أو طعامك أو نومك بناءً على ما يعرضه التطبيق.',
-      ],
-  'foodSearchCardioWorkoutsAndTheExerciseAssistantNeedTheAccountServerTheyWillWorkHereOnceItIsConnected':
-      [
-        'Food search, cardio workouts and the exercise assistant need the account server. They will work here once it is connected.',
-        'بحث الأطعمة وتمارين الكارديو والمساعد الذكي تحتاج إلى الخادم. ستعمل هنا عند الاتصال.',
       ],
   'home_cards_0': ['EN | ع', 'ع | EN'],
   'lb': ['lb', 'رطل'],

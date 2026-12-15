@@ -28,9 +28,9 @@ const Map<String, List<String>> appStringsMR = <String, List<String>>{
     'Enter your email address and follow the instructions to reset your password.',
     'أدخل بريدك الإلكتروني واتبع التعليمات لإعادة تعيين كلمة المرور.',
   ],
-  'resetNotConnected': [
-    'Password reset is not available yet. No email was sent.',
-    'استعادة كلمة المرور غير متاحة بعد. لم يتم إرسال أي بريد.',
+  'resetEmailNotSent': [
+    'The reset email could not be sent. Check the address and try again.',
+    'تعذّر إرسال بريد استعادة كلمة المرور. تحقق من العنوان وأعد المحاولة.',
   ],
   'personalInfoTitle': ["Let's Get to Know You!", 'لنتعرف عليك!'],
   'personalInfoDescription': [
@@ -449,7 +449,6 @@ const Map<String, List<String>> appStringsMR = <String, List<String>>{
         'Reminders are scheduled on your device and need the system notification permission to arrive. You can turn them off at any time from Settings.',
         'تُضبط التذكيرات على جهازك، وتحتاج إلى إذن الإشعارات من النظام لتصل. تقدر تقفلها في أي وقت من الإعدادات.',
       ],
-  'notAvailableYet': ['Not available yet', 'غير متاح بعد'],
   'periodWeek': ['Week', 'أسبوع'],
   'periodMonth': ['Month', 'شهر'],
   'period3Months': ['3 months', '3 شهور'],

@@ -7,9 +7,9 @@ import 'package:healthylife/services/storage/secure_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// The reset-password page: it checks the address, then asks the account
-/// service to send the code. With no server account service connected (the
-/// default in these tests) the service answers a plain failure, and the page
-/// says so instead of pretending a mail went out.
+/// service to send the code. The account service is the server's in the app;
+/// these tests run without one, so the service answers a plain failure and the
+/// page says the email was not sent instead of pretending it went out.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -75,7 +75,7 @@ void main() {
     expect(find.byType(SnackBar), findsNothing);
   });
 
-  testWidgets('a valid address gets the not-connected message', (
+  testWidgets('a valid address that fails says the email was not sent', (
     WidgetTester tester,
   ) async {
     await pump(tester);
@@ -83,7 +83,9 @@ void main() {
     await submit(tester, 'ahmed@example.com');
 
     expect(
-      find.text('Password reset is not available yet. No email was sent.'),
+      find.text(
+        'The reset email could not be sent. Check the address and try again.',
+      ),
       findsOneWidget,
     );
     // No code step: the mail was never sent.
@@ -96,7 +98,7 @@ void main() {
     await submit(tester, 'ahmed@example.com');
 
     expect(
-      find.text('استعادة كلمة المرور غير متاحة بعد. لم يتم إرسال أي بريد.'),
+      find.text('تعذّر إرسال بريد استعادة كلمة المرور. تحقق من العنوان وأعد المحاولة.'),
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);
