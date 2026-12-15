@@ -720,6 +720,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     return Container(
       decoration: BoxDecoration(
         color: appPalette.elevated,
+        border: Border(top: BorderSide(color: appPalette.border)),
         boxShadow: [
           BoxShadow(
             color: appPalette.shadow,

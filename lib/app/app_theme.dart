@@ -31,9 +31,9 @@ class AppTheme {
   /// The one theme builder.
   ///
   /// Both themes come from the same palette fields, so a screen only has to be
-  /// written once to look right in either. The shell keeps the plain white
-  /// background and field fill it shipped with in light, because the screens
-  /// that have not moved to the palette yet draw their own white pages.
+  /// written once to look right in either. Every page sits on the palette's
+  /// page colour and every card on its surface, in both themes, so a screen
+  /// never has to guess what is behind it.
   static ThemeData of(AppPalette palette) {
     final bool isDark = palette.isDark;
 
@@ -62,8 +62,8 @@ class AppTheme {
       useMaterial3: true,
       brightness: scheme.brightness,
       colorScheme: scheme,
-      scaffoldBackgroundColor: isDark ? palette.background : appPalette.surface,
-      canvasColor: isDark ? palette.background : appPalette.surface,
+      scaffoldBackgroundColor: palette.background,
+      canvasColor: palette.background,
       cardColor: palette.surface,
       dividerColor: palette.border,
       fontFamily: 'Cairo',

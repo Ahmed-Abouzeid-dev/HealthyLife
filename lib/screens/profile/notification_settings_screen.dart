@@ -134,7 +134,7 @@ class _NotificationSettingsScreenState
     return Directionality(
       textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
-        backgroundColor: appPalette.surface,
+        backgroundColor: appPalette.background,
         appBar: AppPageHeader(title: tr(context, 'notificationSettings')),
         body: SafeArea(
           top: false,

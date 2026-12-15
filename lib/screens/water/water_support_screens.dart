@@ -135,7 +135,7 @@ class _WaterAddSheetState extends State<WaterAddSheet> {
                         horizontal: 5,
                       ),
                       decoration: BoxDecoration(
-                        color: selected ? waterBlue : waterPaleBlue,
+                        color: selected ? waterBlue : appPalette.track,
                         borderRadius: BorderRadius.circular(15),
                         border: Border.all(
                           color: selected ? waterBlue : waterLine,

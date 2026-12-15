@@ -27,7 +27,7 @@ class AppPageLayout extends StatelessWidget {
   Widget build(BuildContext context) {
     watchAppPalette(context);
     return Scaffold(
-      backgroundColor: appPalette.surface,
+      backgroundColor: appPalette.background,
       body: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {

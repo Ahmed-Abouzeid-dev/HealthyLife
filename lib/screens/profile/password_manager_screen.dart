@@ -182,7 +182,7 @@ class _PasswordManagerScreenState extends State<PasswordManagerScreen> {
     return Directionality(
       textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
-        backgroundColor: appPalette.surface,
+        backgroundColor: appPalette.background,
         appBar: AppPageHeader(title: tr(context, 'passwordManager')),
         body: SafeArea(
           top: false,

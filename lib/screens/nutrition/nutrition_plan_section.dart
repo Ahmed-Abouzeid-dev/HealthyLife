@@ -59,14 +59,16 @@ class _NutritionTabButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
-      // The chosen tab is the raised white pill on the pale track.
+      // The chosen tab is the raised white pill on the pale track. The hairline
+      // keeps its edge readable when white sits on a nearly white track.
       color: selected ? appPalette.surface : Colors.transparent,
       borderRadius: BorderRadius.circular(11),
+      border: selected ? Border.all(color: appPalette.border) : null,
       boxShadow: selected
           ? <BoxShadow>[
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.08),
-                blurRadius: 8,
+                color: appPalette.shadow,
+                blurRadius: 10,
                 offset: const Offset(0, 2),
               ),
             ]
