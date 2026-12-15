@@ -134,7 +134,7 @@ class _ReminderTimesScreenState extends State<ReminderTimesScreen> {
     return Directionality(
       textDirection: _isArabic ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
-        backgroundColor: appPalette.surface,
+        backgroundColor: appPalette.background,
         appBar: AppPageHeader(
           title: _title,
           subtitle: tr(context, 'reminderTimes'),

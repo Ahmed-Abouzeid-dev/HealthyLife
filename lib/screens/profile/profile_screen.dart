@@ -360,11 +360,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
           color: appPalette.surface,
           borderRadius: BorderRadius.circular(24),
           border: Border.all(color: appPalette.border),
-          boxShadow: const [
+          boxShadow: [
             BoxShadow(
-              color: Color(0x0A1A3D78),
-              blurRadius: 14,
-              offset: Offset(0, 3),
+              color: appPalette.shadow,
+              blurRadius: 18,
+              offset: const Offset(0, 5),
             ),
           ],
         ),

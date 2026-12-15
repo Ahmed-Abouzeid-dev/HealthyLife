@@ -46,7 +46,7 @@ class LegalScreen extends StatelessWidget {
     return Directionality(
       textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
-        backgroundColor: appPalette.surface,
+        backgroundColor: appPalette.background,
         appBar: AppPageHeader(title: tr(context, 'privacyTerms')),
         body: SafeArea(
           top: false,

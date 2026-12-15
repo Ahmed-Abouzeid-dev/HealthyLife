@@ -5,10 +5,20 @@ import '../../app/app_palette.dart';
 import '../../app/app_strings.dart';
 
 /// The white rounded card every Progress section sits in.
+///
+/// The border and the shadow are both there: on a light page a hairline alone
+/// leaves the card almost invisible.
 BoxDecoration progressCardDecoration({Color? color}) => BoxDecoration(
   color: color ?? appPalette.surface,
   borderRadius: BorderRadius.circular(20),
   border: Border.all(color: AppColors.border),
+  boxShadow: <BoxShadow>[
+    BoxShadow(
+      color: appPalette.shadow,
+      blurRadius: 18,
+      offset: const Offset(0, 5),
+    ),
+  ],
 );
 
 /// A thin progress bar. The fill starts from the reading direction, so the

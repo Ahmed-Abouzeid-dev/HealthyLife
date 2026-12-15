@@ -44,7 +44,7 @@ void main() {
     expect(palette.muted, const Color(0xFF566178));
     expect(palette.border, const Color(0xFFD7E0EF));
     expect(palette.accent, const Color(0xFF245BFF));
-    expect(theme.scaffoldBackgroundColor, Colors.white);
+    expect(theme.scaffoldBackgroundColor, palette.background);
   });
 
   test('the dark theme paints the dark palette', () {
