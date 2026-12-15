@@ -46,3 +46,10 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Release signing: the keystore and its passwords never enter the repository.
+# (android/.gitignore already covers them inside android/; these cover the case
+# of a keystore kept at the repository root.)
+android/key.properties
+**/*.jks
+**/*.keystore

@@ -19,10 +19,7 @@ class HelpScreen extends StatelessWidget {
     final sections = <List<String>>[
       [
         tr(context, 'whereYourDataLives'),
-        tr(
-          context,
-          'yourProfileWaterNutritionSleepAndWorkoutRecordsAreStoredOnThisDeviceOnlyThereIsNoServerCopySoThereIsNoAutomaticBackupUninstallingTheAppRemovesThem',
-        ),
+        tr(context, 'whereYourDataLivesBody'),
       ],
       [
         tr(context, 'reminders'),
