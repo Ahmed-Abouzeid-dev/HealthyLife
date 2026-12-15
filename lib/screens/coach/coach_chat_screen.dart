@@ -34,6 +34,10 @@ class CoachChatScreen extends StatefulWidget {
   final CoachVoiceRepository? voiceRepository;
   final CoachVoiceRecorder? recorder;
 
+  /// What one message may carry. The service refuses anything longer, and a
+  /// longer turn in the history would make every later message fail too.
+  static const int messageLimit = 2000;
+
   /// The route, so a future entry point only has to push it.
   static Route<void> route({CoachChatRepository? repository}) =>
       MaterialPageRoute<void>(
@@ -66,6 +70,10 @@ class _CoachChatScreenState extends State<CoachChatScreen> {
   /// reply carried one. Nothing is shown when it does not.
   double? _waterTarget;
 
+  /// The low and high end of the water target, when the service sends one.
+  List<double>? _waterTargetRange;
+
+
   final TextEditingController _input = TextEditingController();
   final ScrollController _scroll = ScrollController();
 
@@ -85,7 +93,10 @@ class _CoachChatScreenState extends State<CoachChatScreen> {
   String get _lang => _isArabic ? 'ar' : 'en';
 
   bool get _canSend =>
-      !_sending && !_blocked && _input.text.trim().isNotEmpty;
+      !_sending &&
+      !_blocked &&
+      _input.text.trim().isNotEmpty &&
+      _input.text.trim().length <= CoachChatScreen.messageLimit;
 
   @override
   void initState() {
@@ -192,11 +203,13 @@ class _CoachChatScreenState extends State<CoachChatScreen> {
           CoachMessage(
             fromCoach: true,
             text: reply.reply.isEmpty ? tr(context, 'coachEmptyReply') : reply.reply,
+            note: reply.note,
           ),
         );
         _blocked = reply.blocked;
         if (reply.waterTargetLiters != null) {
           _waterTarget = reply.waterTargetLiters;
+          _waterTargetRange = reply.waterTargetRangeL;
         }
       });
       _scrollToEnd();
@@ -217,6 +230,12 @@ class _CoachChatScreenState extends State<CoachChatScreen> {
         ? _messages.sublist(_messages.length - 20)
         : _messages;
     return tail
+        // A turn longer than the service accepts would fail the whole request,
+        // so it stays on this device instead of breaking every later message.
+        .where(
+          (CoachMessage message) =>
+              message.text.length <= CoachChatScreen.messageLimit,
+        )
         .map(
           (CoachMessage message) =>
               CoachHistoryTurn(fromCoach: message.fromCoach, text: message.text),
@@ -449,9 +468,23 @@ class _CoachChatScreenState extends State<CoachChatScreen> {
                           ),
                         if (_waterTarget != null)
                           _voiceLine(
-                            trArgs(context, 'coachWaterTargetLine', <String>[
-                              _waterTarget!.toStringAsFixed(1),
-                            ]),
+                            _waterTargetRange == null
+                                ? trArgs(
+                                    context,
+                                    'coachWaterTargetLine',
+                                    <String>[
+                                      _waterTarget!.toStringAsFixed(1),
+                                    ],
+                                  )
+                                : trArgs(
+                                    context,
+                                    'coachWaterTargetRangeLine',
+                                    <String>[
+                                      _waterTarget!.toStringAsFixed(1),
+                                      _waterTargetRange![0].toStringAsFixed(1),
+                                      _waterTargetRange![1].toStringAsFixed(1),
+                                    ],
+                                  ),
                           ),
                         if (_voiceError.isNotEmpty)
                           _voiceLine(_voiceError, error: true),
@@ -504,13 +537,29 @@ class _CoachChatScreenState extends State<CoachChatScreen> {
                   color: mine ? appPalette.primary : appPalette.border,
                 ),
               ),
-              child: Text(
-                message.text,
-                style: TextStyle(
-                  color: mine ? appPalette.onPrimary : appPalette.text,
-                  fontSize: 14,
-                  height: 1.55,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    message.text,
+                    style: TextStyle(
+                      color: mine ? appPalette.onPrimary : appPalette.text,
+                      fontSize: 14,
+                      height: 1.55,
+                    ),
+                  ),
+                  if (message.note != null && message.note!.isNotEmpty) ...<Widget>[
+                    const SizedBox(height: 6),
+                    Text(
+                      message.note!,
+                      style: TextStyle(
+                        color: appPalette.muted,
+                        fontSize: 11.5,
+                        height: 1.45,
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
           ),
@@ -695,7 +744,22 @@ class _CoachChatScreenState extends State<CoachChatScreen> {
               ),
             ),
           ],
-          if (heard.entryName.isNotEmpty || numbers.isNotEmpty) ...<Widget>[
+          // A sentence can name a whole meal: every food is listed, not only
+          // the first one the service put at the top of its answer.
+          if (heard.items.length > 1)
+            for (final VoiceItem item in heard.items)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(top: 4),
+                child: Text(
+                  <String>[
+                    item.name,
+                    if (item.grams != null) '${item.grams!.round()} ${tr(context, 'dailyPlanGrams')}',
+                    if (item.kcal != null) '${item.kcal!.round()} ${tr(context, 'unitKcal')}',
+                  ].join(' · '),
+                  style: TextStyle(color: appPalette.muted, fontSize: 12.5),
+                ),
+              )
+          else if (heard.entryName.isNotEmpty || numbers.isNotEmpty) ...<Widget>[
             const SizedBox(height: 6),
             Text(
               <String>[
@@ -774,6 +838,25 @@ class _CoachChatScreenState extends State<CoachChatScreen> {
               enabled: enabled,
               minLines: 1,
               maxLines: 4,
+              maxLength: CoachChatScreen.messageLimit,
+              buildCounter:
+                  (
+                    BuildContext context, {
+                    required int currentLength,
+                    required int? maxLength,
+                    required bool isFocused,
+                  }) {
+                    // Nothing is shown until the message is nearly at the
+                    // limit, so the box stays quiet for a normal message.
+                    if (maxLength == null ||
+                        maxLength - currentLength > 200) {
+                      return null;
+                    }
+                    return Text(
+                      '$currentLength / $maxLength',
+                      style: TextStyle(color: appPalette.muted, fontSize: 11),
+                    );
+                  },
               textInputAction: TextInputAction.send,
               onSubmitted: (_) => _send(),
               style: TextStyle(color: appPalette.text, fontSize: 14),
