@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 
 /// Every colour the app draws with, in one place.
 ///
-/// [light] holds the values the app shipped with, so the light look stays as it
-/// was. [dark] is the optional dark look. Widgets read the palette through
+/// [light] keeps the look the app shipped with, with its values retuned so
+/// every text colour clears 4.5:1 on white and the surfaces, borders and
+/// tracks are far enough apart to be seen. [dark] is the optional dark look. Widgets read the palette through
 /// `context.palette`; the section colour constants that older screens still
 /// use (AppColors, WorkoutColors, nutrition*) forward to [current], which the
 /// root app keeps in step with the theme that is actually on screen.
@@ -97,13 +98,13 @@ class AppPalette extends ThemeExtension<AppPalette> {
 
   static const AppPalette light = AppPalette(
     isDark: false,
-    background: Color(0xFFF7F9FC),
+    background: Color(0xFFEFF3FA),
     surface: Color(0xFFFFFFFF),
     elevated: Color(0xFFFFFFFF),
-    fieldFill: Color(0xFFEDF3FF),
+    fieldFill: Color(0xFFDFEAFB),
     text: Color(0xFF172033),
-    muted: Color(0xFF5F6B82),
-    border: Color(0xFFE4EBF7),
+    muted: Color(0xFF566178),
+    border: Color(0xFFD7E0EF),
     accent: Color(0xFF245BFF),
     navActive: Color(0xFF245BFF),
     primary: Color(0xFF245BFF),
@@ -111,15 +112,15 @@ class AppPalette extends ThemeExtension<AppPalette> {
     onPrimary: Color(0xFFFFFFFF),
     tintBlue: Color(0xFFEAF1FF),
     tintPurple: Color(0xFFF1EDFF),
-    orange: Color(0xFFC2671A),
-    purple: Color(0xFF7C5CFF),
-    waterBlue: Color(0xFF3288FF),
-    green: Color(0xFF28A86B),
+    orange: Color(0xFFA85710),
+    purple: Color(0xFF6A46E0),
+    waterBlue: Color(0xFF1A66D6),
+    green: Color(0xFF177A4B),
     red: Color(0xFFB3261E),
-    warning: Color(0xFFB36B00),
-    track: Color(0xFFE7ECF5),
+    warning: Color(0xFF946000),
+    track: Color(0xFFD5DFEF),
     chevron: Color(0xFF52678D),
-    shadow: Color(0x140E2B5C),
+    shadow: Color(0x1F0E2B5C),
     hero: Color(0xD1FFFFFF),
   );
 
