@@ -494,7 +494,8 @@ class _NutritionCopyEntriesScreenState
       );
 
   @override
-  Widget build(BuildContext context) => Theme(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, Theme(
     data: nutritionTheme(),
     child: Scaffold(
       appBar: AppPageHeader(title: tr(context, 'copyFoodLog')),
@@ -604,7 +605,7 @@ class _NutritionCopyEntriesScreenState
         ],
       ),
     ),
-  );
+  ));
 }
 
 class NutritionSavedMealsScreen extends StatefulWidget {
@@ -827,7 +828,8 @@ class _NutritionSavedMealsScreenState extends State<NutritionSavedMealsScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Theme(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, Theme(
     data: nutritionTheme(),
     child: Scaffold(
       appBar: AppPageHeader(
@@ -967,7 +969,7 @@ class _NutritionSavedMealsScreenState extends State<NutritionSavedMealsScreen> {
               ],
             ),
     ),
-  );
+  ));
 }
 
 class NutritionRecipeBuilderScreen extends StatefulWidget {
@@ -1146,7 +1148,8 @@ class _NutritionRecipeBuilderScreenState
   }
 
   @override
-  Widget build(BuildContext context) => Theme(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, Theme(
     data: nutritionTheme(),
     child: Scaffold(
       appBar: AppPageHeader(title: tr(context, 'recipeBuilder')),
@@ -1236,5 +1239,5 @@ class _NutritionRecipeBuilderScreenState
         ],
       ),
     ),
-  );
+  ));
 }

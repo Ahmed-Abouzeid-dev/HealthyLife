@@ -384,6 +384,7 @@ class _SleepGoalProgressCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     final progress = durationMinutes == null
         ? 0.0
         : (durationMinutes! / goalMinutes).clamp(0.0, 1.0).toDouble();

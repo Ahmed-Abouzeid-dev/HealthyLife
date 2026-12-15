@@ -17,7 +17,8 @@ class NutritionMealsTabs extends StatelessWidget {
   final ValueChanged<int> onChanged;
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, Container(
     padding: const EdgeInsets.all(4),
     decoration: BoxDecoration(
       color: nutritionPaleBlue,
@@ -42,7 +43,7 @@ class NutritionMealsTabs extends StatelessWidget {
         ),
       ],
     ),
-  );
+  ));
 }
 
 class _NutritionTabButton extends StatelessWidget {
@@ -57,7 +58,8 @@ class _NutritionTabButton extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => DecoratedBox(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, DecoratedBox(
     decoration: BoxDecoration(
       // The chosen tab is the raised white pill on the pale track. The hairline
       // keeps its edge readable when white sits on a nearly white track.
@@ -96,7 +98,7 @@ class _NutritionTabButton extends StatelessWidget {
         ),
       ),
     ),
-  );
+  ));
 }
 
 /// "What's left today": the calories still available, and one dish that fits
@@ -120,6 +122,7 @@ class NutritionLeftTodayCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     final remaining = remainingKcal;
     final name = suggestionName;
     return NutritionCard(
@@ -278,6 +281,7 @@ class NutritionTodayPlanView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     final current = plan;
     if (current == null || current.isEmpty) {
       return NutritionCard(
@@ -438,6 +442,7 @@ class _PlanMealCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     if (meal.items.isEmpty) return const SizedBox.shrink();
     return NutritionCard(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -549,7 +554,8 @@ class _PlanItemRow extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) => Material(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, Material(
     color: Colors.transparent,
     child: InkWell(
       borderRadius: BorderRadius.circular(10),
@@ -603,5 +609,5 @@ class _PlanItemRow extends StatelessWidget {
         ),
       ),
     ),
-  );
+  ));
 }

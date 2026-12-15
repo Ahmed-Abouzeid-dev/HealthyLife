@@ -85,7 +85,8 @@ class _WaterSettingsScreenState extends State<WaterSettingsScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Theme(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, Theme(
     data: AppTheme.of(appPalette),
     child: Scaffold(
       appBar: AppPageHeader(title: tr(context, 'waterSettings2')),
@@ -162,7 +163,7 @@ class _WaterSettingsScreenState extends State<WaterSettingsScreen> {
               ],
             ),
     ),
-  );
+  ));
 }
 
 class _WaterLoadError extends StatelessWidget {
@@ -170,7 +171,8 @@ class _WaterLoadError extends StatelessWidget {
   final Future<void> Function() onRetry;
 
   @override
-  Widget build(BuildContext context) => Center(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, Center(
     child: Padding(
       padding: const EdgeInsets.all(26),
       child: Column(
@@ -191,7 +193,7 @@ class _WaterLoadError extends StatelessWidget {
         ],
       ),
     ),
-  );
+  ));
 }
 
 class _PickerTile extends StatelessWidget {
@@ -205,7 +207,8 @@ class _PickerTile extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Material(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, Material(
     color: appPalette.surface,
     borderRadius: BorderRadius.circular(14),
     child: InkWell(
@@ -232,7 +235,7 @@ class _PickerTile extends StatelessWidget {
         ),
       ),
     ),
-  );
+  ));
 }
 
 class _InsightMetric extends StatelessWidget {
@@ -248,7 +251,8 @@ class _InsightMetric extends StatelessWidget {
   final Color color;
 
   @override
-  Widget build(BuildContext context) => WaterCard(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, WaterCard(
     padding: const EdgeInsets.all(14),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -267,7 +271,7 @@ class _InsightMetric extends StatelessWidget {
         Text(subtitle, style: TextStyle(color: waterMuted, fontSize: 13)),
       ],
     ),
-  );
+  ));
 }
 
 class _SummaryRow extends StatelessWidget {
@@ -281,7 +285,8 @@ class _SummaryRow extends StatelessWidget {
   final IconData icon;
 
   @override
-  Widget build(BuildContext context) => Padding(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, Padding(
     padding: const EdgeInsets.symmetric(vertical: 8),
     child: Row(
       children: <Widget>[
@@ -296,7 +301,7 @@ class _SummaryRow extends StatelessWidget {
         ),
       ],
     ),
-  );
+  ));
 }
 
 /// Bar-chart label: the litre value without the unit, so seven bars stay readable.

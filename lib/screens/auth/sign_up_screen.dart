@@ -376,6 +376,7 @@ class _RequirementRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     return Padding(
       padding: const EdgeInsets.only(top: 4),
       child: Row(

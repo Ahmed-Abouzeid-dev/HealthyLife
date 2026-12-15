@@ -7,6 +7,7 @@ class _LanguageToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     return Material(
       color: appPalette.tintBlue,
       borderRadius: BorderRadius.circular(18),
@@ -75,6 +76,7 @@ class _StepsProgressCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     final bool denied = snapshot.state == StepsCardState.denied;
     final String value = snapshot.state == StepsCardState.data
         ? _number(context, snapshot.steps)
@@ -315,6 +317,7 @@ class _MetricCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     return Material(
       color: appPalette.surface,
       borderRadius: BorderRadius.circular(20),

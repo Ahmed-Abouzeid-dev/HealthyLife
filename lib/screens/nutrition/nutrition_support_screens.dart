@@ -268,7 +268,8 @@ class _NutritionAddFoodScreenState extends State<NutritionAddFoodScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Theme(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, Theme(
     data: nutritionTheme(),
     child: Scaffold(
       appBar: AppPageHeader(
@@ -457,5 +458,5 @@ class _NutritionAddFoodScreenState extends State<NutritionAddFoodScreen> {
         ),
       ),
     ),
-  );
+  ));
 }

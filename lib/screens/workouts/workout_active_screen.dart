@@ -445,7 +445,8 @@ class _TargetChip extends StatelessWidget {
   final String label;
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
     decoration: BoxDecoration(
       color: WorkoutColors.paleBlue,
@@ -459,5 +460,5 @@ class _TargetChip extends StatelessWidget {
         fontWeight: FontWeight.w800,
       ),
     ),
-  );
+  ));
 }

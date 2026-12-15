@@ -8,6 +8,7 @@ import '../../services/barcode_lookup_repository.dart';
 import '../../services/repositories.dart';
 import '../../widgets/app_page_header.dart';
 import 'nutrition_ui.dart';
+import '../../app/app_palette.dart';
 
 /// The barcode way into a meal.
 ///
@@ -100,7 +101,8 @@ class _NutritionBarcodeScreenState extends State<NutritionBarcodeScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Theme(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, Theme(
     data: nutritionTheme(),
     child: Scaffold(
       appBar: AppPageHeader(title: tr(context, 'barcode')),
@@ -197,7 +199,7 @@ class _NutritionBarcodeScreenState extends State<NutritionBarcodeScreen> {
         ],
       ),
     ),
-  );
+  ));
 
   List<Widget> _result(BarcodeProduct product) {
     if (!product.found) {

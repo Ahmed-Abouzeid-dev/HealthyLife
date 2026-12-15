@@ -43,6 +43,7 @@ class _SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     return Text(
       text,
       style: TextStyle(
@@ -63,6 +64,7 @@ class _Card extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     return Container(
       padding: EdgeInsets.all(padding),
       decoration: BoxDecoration(
@@ -92,6 +94,7 @@ class _Sheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     return Container(
       decoration: BoxDecoration(
         color: appPalette.surface,
@@ -140,6 +143,7 @@ class _PrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     return SizedBox(
       height: 46,
       child: ElevatedButton.icon(
@@ -175,6 +179,7 @@ class _GhostButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     return SizedBox(
       height: 44,
       child: OutlinedButton.icon(
@@ -203,6 +208,7 @@ class _Label extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: 7),
       child: Text(
@@ -230,6 +236,7 @@ class _Input extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
@@ -285,6 +292,7 @@ class _TextField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     return Container(
       height: height,
       padding: EdgeInsets.symmetric(
@@ -342,6 +350,7 @@ class _Chip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
@@ -393,6 +402,7 @@ class _Segmented extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
@@ -450,6 +460,7 @@ class _Badge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
       decoration: BoxDecoration(
@@ -491,6 +502,7 @@ class _Row extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
@@ -566,6 +578,7 @@ class _Note extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     return Container(
       padding: const EdgeInsets.all(11),
       decoration: BoxDecoration(
@@ -611,6 +624,7 @@ class HealthStateCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     if (state == HealthLoadState.ready) return const SizedBox.shrink();
 
     final bool loading = state == HealthLoadState.loading;
@@ -903,6 +917,7 @@ class _LabReadingScreenState extends State<LabReadingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     final LabReport? report = _report;
     return _page(
       context,
@@ -1114,6 +1129,7 @@ class _Bullet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
@@ -1726,6 +1742,7 @@ class _MeasurementsScreenState extends State<MeasurementsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     final bool missingPressure = !_hasPressureToday();
     final bool missingSugar = !_hasSugarToday();
     return _page(context, tr(context, 'healthMeasurementsTitle'), tr(context, 'healthMeasurementsSubtitle'), <Widget>[
@@ -1961,6 +1978,7 @@ class _VitalsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     final bool arabic =
         Localizations.localeOf(context).languageCode == 'ar';
     final VitalsAssessment? data = assessment;
@@ -2357,6 +2375,7 @@ class _HistoryCardState extends State<_HistoryCard> {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     final (IconData icon, String title, String hint) = _lookup(context);
     final Color color = switch (widget.group) {
       MedicalHistoryGroup.allergies => appPalette.red,
@@ -2736,6 +2755,7 @@ class _MedicationRemindersScreenState
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     return _page(
       context,
       tr(context, 'healthMedsTitle'),
@@ -2927,6 +2947,7 @@ class _DrugGuideScreenState extends State<DrugGuideScreen> {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     return _page(
       context,
       tr(context, 'healthGuideTitle'),
@@ -3162,6 +3183,7 @@ class _GuideStateCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -3227,6 +3249,7 @@ class _MedicineNeedCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     final String title = _pick(need.titleAr, need.titleEn);
     final List<String> doctorIf = arabic ? need.doctorIfAr : need.doctorIfEn;
     final String note = _pick(need.noteAr, need.noteEn);

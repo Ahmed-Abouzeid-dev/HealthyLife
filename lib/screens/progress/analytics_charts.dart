@@ -42,6 +42,7 @@ class AnalyticsBarChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     if (buckets.isEmpty) return const SizedBox.shrink();
 
     double maxValue = 0;

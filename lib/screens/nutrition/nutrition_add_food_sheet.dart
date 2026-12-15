@@ -42,6 +42,7 @@ class NutritionAddFoodSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     final meal = nutritionFormatMeal(mealId, context);
     return SafeArea(
       top: false,
@@ -150,7 +151,8 @@ class _NutritionAddFoodOption extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Material(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, Material(
     color: appPalette.surface,
     borderRadius: BorderRadius.circular(20),
     child: InkWell(
@@ -199,5 +201,5 @@ class _NutritionAddFoodOption extends StatelessWidget {
         ),
       ),
     ),
-  );
+  ));
 }

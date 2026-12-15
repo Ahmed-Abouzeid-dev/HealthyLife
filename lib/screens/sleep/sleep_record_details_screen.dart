@@ -214,7 +214,8 @@ class _FormDateTile extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => InkWell(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, InkWell(
     borderRadius: BorderRadius.circular(18),
     onTap: onTap,
     child: SleepCard(
@@ -251,7 +252,7 @@ class _FormDateTile extends StatelessWidget {
         ],
       ),
     ),
-  );
+  ));
 }
 
 class _FormTimeTile extends StatelessWidget {
@@ -268,7 +269,8 @@ class _FormTimeTile extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => InkWell(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, InkWell(
     borderRadius: BorderRadius.circular(18),
     onTap: onTap,
     child: SleepCard(
@@ -308,7 +310,7 @@ class _FormTimeTile extends StatelessWidget {
         ],
       ),
     ),
-  );
+  ));
 }
 
 class _QualityPicker extends StatelessWidget {
@@ -318,7 +320,8 @@ class _QualityPicker extends StatelessWidget {
   final ValueChanged<SleepQuality> onChanged;
 
   @override
-  Widget build(BuildContext context) => SleepCard(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, SleepCard(
     padding: const EdgeInsets.all(12),
     child: GridView.count(
       crossAxisCount: 2,
@@ -367,7 +370,7 @@ class _QualityPicker extends StatelessWidget {
         );
       }).toList(),
     ),
-  );
+  ));
 }
 
 class _HistoryRecordCard extends StatelessWidget {
@@ -377,7 +380,8 @@ class _HistoryRecordCard extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => InkWell(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, InkWell(
     borderRadius: BorderRadius.circular(19),
     onTap: onTap,
     child: SleepCard(
@@ -437,7 +441,7 @@ class _HistoryRecordCard extends StatelessWidget {
         ],
       ),
     ),
-  );
+  ));
 }
 
 class _TinyTime extends StatelessWidget {
@@ -447,7 +451,8 @@ class _TinyTime extends StatelessWidget {
   final String value;
 
   @override
-  Widget build(BuildContext context) => Row(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, Row(
     mainAxisSize: MainAxisSize.min,
     children: <Widget>[
       Icon(icon, size: 14, color: sleepMuted),
@@ -461,7 +466,7 @@ class _TinyTime extends StatelessWidget {
         ),
       ),
     ],
-  );
+  ));
 }
 
 class _DetailLine extends StatelessWidget {
@@ -476,7 +481,8 @@ class _DetailLine extends StatelessWidget {
   final String value;
 
   @override
-  Widget build(BuildContext context) => Padding(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, Padding(
     padding: const EdgeInsets.symmetric(vertical: 11),
     child: Row(
       children: <Widget>[
@@ -502,7 +508,7 @@ class _DetailLine extends StatelessWidget {
         ),
       ],
     ),
-  );
+  ));
 }
 
 class _SleepErrorState extends StatelessWidget {
@@ -512,7 +518,8 @@ class _SleepErrorState extends StatelessWidget {
   final VoidCallback onRetry;
 
   @override
-  Widget build(BuildContext context) => Center(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, Center(
     child: Padding(
       padding: const EdgeInsets.all(24),
       child: Column(
@@ -533,5 +540,5 @@ class _SleepErrorState extends StatelessWidget {
         ],
       ),
     ),
-  );
+  ));
 }

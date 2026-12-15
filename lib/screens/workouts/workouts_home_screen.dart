@@ -282,6 +282,7 @@ class _CurrentPlanCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     final plan = active;
     final String title;
     final String subtitle;
@@ -423,6 +424,7 @@ class _RecentSessionRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     final end = session.finishedAt ?? DateTime.now();
     final minutes = end.difference(session.startedAt).inMinutes;
     final parts = <String>[
@@ -528,6 +530,7 @@ class _EmptyHistory extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(

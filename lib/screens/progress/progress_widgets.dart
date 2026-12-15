@@ -39,6 +39,7 @@ class ProgressTrack extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     final value = ratio.isNaN ? 0.0 : ratio.clamp(0.0, 1.0);
     return ClipRRect(
       borderRadius: BorderRadius.circular(height),
@@ -119,6 +120,7 @@ class _Chip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     return Semantics(
       button: true,
       selected: active,
@@ -168,6 +170,7 @@ class ProgressSectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     return Row(
       children: <Widget>[
         Container(
@@ -256,6 +259,7 @@ class ProgressLinkTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     return Material(
       color: Colors.transparent,
       child: InkWell(

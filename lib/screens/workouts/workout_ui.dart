@@ -154,7 +154,8 @@ class WorkoutSectionTitle extends StatelessWidget {
   final VoidCallback? onAction;
 
   @override
-  Widget build(BuildContext context) => Row(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, Row(
     children: <Widget>[
       Expanded(
         child: Text(
@@ -179,7 +180,7 @@ class WorkoutSectionTitle extends StatelessWidget {
           ),
         ),
     ],
-  );
+  ));
 }
 
 class WorkoutImagePlaceholder extends StatelessWidget {
@@ -254,7 +255,8 @@ class WorkoutPrimaryButton extends StatelessWidget {
   final bool busy;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, SizedBox(
     height: 46,
     child: ElevatedButton.icon(
       onPressed: busy ? null : onPressed,
@@ -287,7 +289,7 @@ class WorkoutPrimaryButton extends StatelessWidget {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       ),
     ),
-  );
+  ));
 }
 
 class WorkoutGlassCard extends StatelessWidget {
@@ -297,7 +299,8 @@ class WorkoutGlassCard extends StatelessWidget {
   final EdgeInsetsGeometry? padding;
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, Container(
     padding: padding ?? const EdgeInsets.all(15),
     decoration: BoxDecoration(
       color: appPalette.surface,
@@ -312,7 +315,7 @@ class WorkoutGlassCard extends StatelessWidget {
       ],
     ),
     child: child,
-  );
+  ));
 }
 
 class WorkoutSplitCard extends StatelessWidget {
@@ -331,6 +334,7 @@ class WorkoutSplitCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     final title = workoutSplitTitle(context, split);
     final description = workoutSplitDescription(context, split);
 
@@ -461,7 +465,8 @@ class WorkoutFeatureCard extends StatelessWidget {
   final Color? accent;
 
   @override
-  Widget build(BuildContext context) => Material(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, Material(
     color: appPalette.surface,
     borderRadius: BorderRadius.circular(19),
     child: InkWell(
@@ -527,7 +532,7 @@ class WorkoutFeatureCard extends StatelessWidget {
         ),
       ),
     ),
-  );
+  ));
 }
 
 class WorkoutSummaryMetric extends StatelessWidget {
@@ -543,7 +548,8 @@ class WorkoutSummaryMetric extends StatelessWidget {
   final IconData icon;
 
   @override
-  Widget build(BuildContext context) => Expanded(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, Expanded(
     child: WorkoutGlassCard(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
       child: Column(
@@ -572,7 +578,7 @@ class WorkoutSummaryMetric extends StatelessWidget {
         ],
       ),
     ),
-  );
+  ));
 }
 
 class WorkoutHistoryEntryCard extends StatelessWidget {
@@ -611,7 +617,8 @@ class WorkoutHistoryEntryCard extends StatelessWidget {
   final Color? iconBackground;
 
   @override
-  Widget build(BuildContext context) => Material(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, Material(
     color: appPalette.surface,
     borderRadius: BorderRadius.circular(18),
     child: InkWell(
@@ -720,6 +727,6 @@ class WorkoutHistoryEntryCard extends StatelessWidget {
         ),
       ),
     ),
-  );
+  ));
 }
 

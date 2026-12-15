@@ -19,7 +19,8 @@ class AppSurfaceCard extends StatelessWidget {
   final EdgeInsetsGeometry padding;
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, Container(
     width: double.infinity,
     padding: padding,
     decoration: BoxDecoration(
@@ -35,5 +36,5 @@ class AppSurfaceCard extends StatelessWidget {
       ],
     ),
     child: child,
-  );
+  ));
 }

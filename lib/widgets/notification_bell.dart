@@ -25,6 +25,7 @@ class NotificationBellButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     final AppPalette palette = appPalette;
     final String label = unreadCount > 9 ? '9+' : '$unreadCount';
     return IconButton(

@@ -46,7 +46,8 @@ class _WaterGoalScreenState extends State<WaterGoalScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Theme(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, Theme(
     data: AppTheme.of(appPalette),
     child: Scaffold(
       appBar: AppPageHeader(title: tr(context, 'dailyWaterGoal')),
@@ -160,7 +161,7 @@ class _WaterGoalScreenState extends State<WaterGoalScreen> {
         ],
       ),
     ),
-  );
+  ));
 }
 
 class WaterHistoryScreen extends StatefulWidget {
@@ -588,7 +589,8 @@ class _WaterDayDetailsScreenState extends State<WaterDayDetailsScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Theme(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, Theme(
     data: AppTheme.of(appPalette),
     child: Scaffold(
       appBar: AppPageHeader(title: tr(context, 'dayDetails')),
@@ -692,5 +694,5 @@ class _WaterDayDetailsScreenState extends State<WaterDayDetailsScreen> {
               ],
             ),
     ),
-  );
+  ));
 }

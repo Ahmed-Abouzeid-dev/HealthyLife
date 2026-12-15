@@ -156,7 +156,8 @@ class _NutritionFoodDetailsScreenState
   );
 
   @override
-  Widget build(BuildContext context) => Theme(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, Theme(
     data: nutritionTheme(),
     child: Scaffold(
       appBar: AppPageHeader(
@@ -441,7 +442,7 @@ class _NutritionFoodDetailsScreenState
         ),
       ),
     ),
-  );
+  ));
 
   Widget _factPill(
     BuildContext context,
@@ -582,7 +583,8 @@ class _NutritionMacroDetailsScreenState
   }
 
   @override
-  Widget build(BuildContext context) => Theme(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, Theme(
     data: nutritionTheme(),
     child: Scaffold(
       appBar: AppPageHeader(title: tr(context, 'macroDetails')),
@@ -685,5 +687,5 @@ class _NutritionMacroDetailsScreenState
               ],
             ),
     ),
-  );
+  ));
 }

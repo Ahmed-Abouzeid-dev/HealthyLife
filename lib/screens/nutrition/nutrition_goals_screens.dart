@@ -208,7 +208,8 @@ class _NutritionGoalsScreenState extends State<NutritionGoalsScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Theme(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, Theme(
     data: nutritionTheme(),
     child: Scaffold(
       appBar: AppPageHeader(title: tr(context, 'nutritionGoals')),
@@ -396,7 +397,7 @@ class _NutritionGoalsScreenState extends State<NutritionGoalsScreen> {
               ),
             ),
     ),
-  );
+  ));
 
   Widget _targetField(TextEditingController controller, String label) =>
       TextFormField(
@@ -599,7 +600,8 @@ class _NutritionCustomFoodScreenState extends State<NutritionCustomFoodScreen> {
   );
 
   @override
-  Widget build(BuildContext context) => Theme(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, Theme(
     data: nutritionTheme(),
     child: Scaffold(
       appBar: AppPageHeader(
@@ -693,7 +695,7 @@ class _NutritionCustomFoodScreenState extends State<NutritionCustomFoodScreen> {
         ),
       ),
     ),
-  );
+  ));
 }
 
 class NutritionQuickCaloriesScreen extends StatefulWidget {
@@ -802,7 +804,8 @@ class _NutritionQuickCaloriesScreenState
   }
 
   @override
-  Widget build(BuildContext context) => Theme(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, Theme(
     data: nutritionTheme(),
     child: Scaffold(
       appBar: AppPageHeader(title: tr(context, 'quickAddCalories')),
@@ -889,5 +892,5 @@ class _NutritionQuickCaloriesScreenState
         ),
       ),
     ),
-  );
+  ));
 }

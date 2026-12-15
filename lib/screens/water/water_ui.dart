@@ -88,11 +88,12 @@ class WaterCard extends StatelessWidget {
   final EdgeInsetsGeometry padding;
 
   @override
-  Widget build(BuildContext context) => AppSurfaceCard(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, AppSurfaceCard(
     padding: padding,
     borderColor: waterLine.withValues(alpha: 0.75),
     child: child,
-  );
+  ));
 }
 
 class WaterPrimaryButton extends StatelessWidget {
@@ -108,7 +109,8 @@ class WaterPrimaryButton extends StatelessWidget {
   final IconData? icon;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, SizedBox(
     width: double.infinity,
     height: 52,
     child: FilledButton.icon(
@@ -122,7 +124,7 @@ class WaterPrimaryButton extends StatelessWidget {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
       ),
     ),
-  );
+  ));
 }
 
 class WaterSectionTitle extends StatelessWidget {
@@ -138,7 +140,8 @@ class WaterSectionTitle extends StatelessWidget {
   final VoidCallback? onAction;
 
   @override
-  Widget build(BuildContext context) => Row(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, Row(
     children: <Widget>[
       Expanded(
         child: Text(
@@ -159,7 +162,7 @@ class WaterSectionTitle extends StatelessWidget {
           ),
         ),
     ],
-  );
+  ));
 }
 
 /// The daily progress ring.
@@ -225,6 +228,7 @@ class _WaterProgressRingState extends State<WaterProgressRing>
 
   @override
   Widget build(BuildContext context) {
+    watchAppPalette(context);
     return AnimatedBuilder(
       animation: _curve,
       builder: (context, _) {
@@ -298,7 +302,8 @@ class WaterEntryIcon extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, Container(
     width: size,
     height: size,
     decoration: BoxDecoration(
@@ -306,7 +311,7 @@ class WaterEntryIcon extends StatelessWidget {
       borderRadius: BorderRadius.circular(13),
     ),
     child: Icon(Icons.water_drop_outlined, color: waterBlue),
-  );
+  ));
 }
 
 /// A [ListTile] that keeps its ink splash and background.
@@ -341,7 +346,8 @@ class WaterInfoBox extends StatelessWidget {
   final double lineHeight;
 
   @override
-  Widget build(BuildContext context) => Container(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, Container(
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
       color: waterPaleBlue,
@@ -364,5 +370,5 @@ class WaterInfoBox extends StatelessWidget {
         ),
       ],
     ),
-  );
+  ));
 }

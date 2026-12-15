@@ -65,7 +65,8 @@ class _WaterAddSheetState extends State<WaterAddSheet> {
   }
 
   @override
-  Widget build(BuildContext context) => SafeArea(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, SafeArea(
     top: false,
     child: Padding(
       padding: EdgeInsets.only(
@@ -192,7 +193,7 @@ class _WaterAddSheetState extends State<WaterAddSheet> {
         ),
       ),
     ),
-  );
+  ));
 }
 
 class WaterEditEntryScreen extends StatefulWidget {
@@ -298,7 +299,8 @@ class _WaterEditEntryScreenState extends State<WaterEditEntryScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Theme(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, Theme(
     data: AppTheme.of(appPalette),
     child: Scaffold(
       appBar: AppPageHeader(
@@ -390,5 +392,5 @@ class _WaterEditEntryScreenState extends State<WaterEditEntryScreen> {
         ],
       ),
     ),
-  );
+  ));
 }

@@ -66,7 +66,8 @@ class NutritionSettingsScreen extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => Theme(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, Theme(
     data: nutritionTheme(),
     child: Scaffold(
       appBar: AppPageHeader(title: tr(context, 'nutritionSettings')),
@@ -170,7 +171,7 @@ class NutritionSettingsScreen extends StatelessWidget {
         ],
       ),
     ),
-  );
+  ));
 }
 
 /// The photo taken from "صوّر أكلك", shown above the manual entry fields. It is
@@ -183,7 +184,8 @@ class _NutritionPhotoReference extends StatelessWidget {
   final String path;
 
   @override
-  Widget build(BuildContext context) => NutritionCard(
+  Widget build(BuildContext context) =>
+      watchAppPaletteThen(context, NutritionCard(
     padding: EdgeInsets.zero,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -230,5 +232,5 @@ class _NutritionPhotoReference extends StatelessWidget {
         ),
       ],
     ),
-  );
+  ));
 }
