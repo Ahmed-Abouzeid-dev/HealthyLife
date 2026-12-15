@@ -792,8 +792,15 @@ class _LabReadingScreenState extends State<LabReadingScreen> {
     }
   }
 
+  /// The service takes up to 20000 characters of typed report text.
+  static const int _labTextLimit = 20000;
+
   Future<void> _read() async {
     if (_busy || !_hasInput) return;
+    if (_mode == 1 && _values.text.trim().length > _labTextLimit) {
+      setState(() => _error = tr(context, 'healthLabsTextTooLong'));
+      return;
+    }
     FocusScope.of(context).unfocus();
     setState(() {
       _busy = true;

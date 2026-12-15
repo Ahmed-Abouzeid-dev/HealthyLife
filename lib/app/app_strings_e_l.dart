@@ -343,9 +343,17 @@ const Map<String, List<String>> appStringsEL = <String, List<String>>{
   'healthMedsValue': ['3 medications', '3 أدوية'],
   'healthMedsDetail': ['A reminder for every dose', 'تذكير لكل جرعة في موعدها'],
   'healthGuideTitle': ['Drug guide', 'دليل الدواء'],
+  'coachWaterTargetRangeLine': [
+    'Your recommended target: {0} L a day (range {1}-{2})',
+    'هدفك الموصى به: {0} لتر في اليوم (المدى {1}-{2})',
+  ],
   'coachWaterTargetLine': [
     'Your recommended target: {0} L a day',
     'هدفك الموصى به: {0} لتر في اليوم',
+  ],
+  'healthLabsTextTooLong': [
+    'The text is longer than the service takes. Paste the report in parts, up to 20,000 characters.',
+    'النص أطول من المسموح. الصق التقرير على أجزاء، حتى 20000 حرف.',
   ],
   'healthReadingNotFound': [
     'That record is not on your account any more, so it was removed here too.',
