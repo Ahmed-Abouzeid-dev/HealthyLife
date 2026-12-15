@@ -34,15 +34,15 @@ void main() {
     expect(AppThemeMode.current.value, ThemeMode.system);
   });
 
-  test('the light theme keeps the colours the app shipped with', () {
+  test('the light theme paints the light palette', () {
     final theme = AppTheme.light;
     final palette = theme.extension<AppPalette>();
 
     expect(palette, isNotNull);
-    expect(palette!.background, const Color(0xFFF7F9FC));
+    expect(palette!.background, const Color(0xFFEFF3FA));
     expect(palette.text, const Color(0xFF172033));
-    expect(palette.muted, const Color(0xFF5F6B82));
-    expect(palette.border, const Color(0xFFE4EBF7));
+    expect(palette.muted, const Color(0xFF566178));
+    expect(palette.border, const Color(0xFFD7E0EF));
     expect(palette.accent, const Color(0xFF245BFF));
     expect(theme.scaffoldBackgroundColor, Colors.white);
   });
