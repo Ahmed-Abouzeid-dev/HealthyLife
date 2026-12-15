@@ -349,14 +349,16 @@ class _NotificationSettingsScreenState
                       trackColor: WidgetStateProperty.resolveWith<Color?>((
                         states,
                       ) {
-                        if (!active) return appPalette.border;
+                        if (!active) return appPalette.track;
                         if (states.contains(WidgetState.selected)) {
                           return AppColors.primary;
                         }
-                        return appPalette.border;
+                        return appPalette.track;
                       }),
-                      trackOutlineColor: const WidgetStatePropertyAll<Color>(
-                        Colors.transparent,
+                      trackOutlineColor: WidgetStateProperty.resolveWith<Color?>(
+                        (states) => states.contains(WidgetState.selected)
+                            ? Colors.transparent
+                            : appPalette.border,
                       ),
                     ),
                   ),
