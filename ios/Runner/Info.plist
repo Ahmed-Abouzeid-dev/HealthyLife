@@ -57,6 +57,30 @@
 	</dict>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<!-- Google Sign-In on iOS. Paste the iOS OAuth client id from Google Cloud
+	     console -> APIs & Services -> Credentials -> the "iOS" OAuth client in
+	     both places below, and pass the same id to the build with
+	     dart-define GOOGLE_IOS_CLIENT_ID (it is read in
+	     lib/services/auth/google_sign_in_config.dart). Until that is done the
+	     Google button on iOS reports that sign-in failed; nothing else is
+	     affected. -->
+	<key>GIDClientID</key>
+	<string>REPLACE_WITH_IOS_CLIENT_ID.apps.googleusercontent.com</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>com.healthylife.app.google</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<!-- The same client id, reversed: com.googleusercontent.apps.
+				     followed by the id without ".apps.googleusercontent.com" -->
+				<string>com.googleusercontent.apps.REPLACE_WITH_IOS_CLIENT_ID</string>
+			</array>
+		</dict>
+	</array>
 	<key>NSHealthShareUsageDescription</key>
 	<string>يقرأ HealthyLife عدد خطواتك اليوم من تطبيق الصحة لعرض تقدمك في كارت الخطوات. لا نكتب أي بيانات في تطبيق الصحة. / HealthyLife reads today's step count from Health to show your progress on the steps card. We never write anything back to Health.</string>
 	<key>UILaunchStoryboardName</key>
