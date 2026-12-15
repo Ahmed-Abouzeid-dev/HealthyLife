@@ -162,7 +162,7 @@ void main() {
     },
   );
 
-  testWidgets('a meal saved from a photo says analysis is not available', (
+  testWidgets('a meal saved from a photo says the photo was not read', (
     WidgetTester tester,
   ) async {
     tester.view.physicalSize = const Size(390, 1600);
@@ -181,7 +181,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('التحليل غير متاح'), findsOneWidget);
+    expect(find.text('لم تُقرأ'), findsOneWidget);
     // Twice: the entry's own row, and the "what's left today" card, which
     // offers the last logged dish when there is no plan.
     expect(find.text('وجبة بصورة'), findsWidgets);

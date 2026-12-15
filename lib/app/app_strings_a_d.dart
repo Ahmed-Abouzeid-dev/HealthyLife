@@ -332,6 +332,10 @@ const Map<String, List<String>> appStringsAD = <String, List<String>>{
     'تعذر حفظ هذه السعرات. حاول مرة أخرى.',
   ],
   'couldNotOpenTheCamera': ['Could not open the camera.', 'تعذر فتح الكاميرا.'],
+  'cameraPermissionDenied': [
+    'The camera is not allowed for this app. Allow it in the phone settings.',
+    'الكاميرا غير مسموح بها لهذا التطبيق. اسمح بها من إعدادات الهاتف.',
+  ],
   'couldNotSaveThePhoto': ['Could not save the photo.', 'تعذر حفظ الصورة.'],
   'couldNotSaveThisChange': [
     'Could not save this change. Try again.',

@@ -477,7 +477,7 @@ const Map<String, List<String>> appStringsSZ = <String, List<String>>{
         'مدخلات الطعام والأطعمة المخصصة التي تضيفها محفوظة على هذا الجهاز وتُرسل إلى حسابك. البحث في قائمة الأطعمة يستعلم خادم الحساب، والأطعمة الموجودة لديك تبقى متاحة دون اتصال.',
       ],
   'thePhotoIsSavedWithThisEntryAsAReferenceTypeTheNameAndTheCaloriesYourself': [
-    'The photo is saved with this entry as a reference. Reading the photo is not turned on yet, so type the name and the calories yourself.',
+    'The photo is saved with this entry as a reference. If it cannot be read, type the name and the calories yourself.',
     'تُحفظ الصورة مع الوجبة كمرجع. اكتب اسم الطعام والسعرات بنفسك.',
   ],
   'searchFoods': ['Search foods', 'ابحث عن الطعام'],
