@@ -520,11 +520,10 @@ const Map<String, List<String>> appStringsSZ = <String, List<String>>{
         'تقدر تعدّل أو تحذف بيانات حسابك من الإعدادات في أي وقت. عند اتصال الخادم، ستُطبَّق الإجراءات نفسها على حسابك على الخادم أيضاً.',
       ],
   'whereYourDataLives': ['Where your data lives', 'مكان بياناتك'],
-  'yourProfileWaterNutritionSleepAndWorkoutRecordsAreStoredOnThisDeviceOnlyThereIsNoServerCopySoThereIsNoAutomaticBackupUninstallingTheAppRemovesThem':
-      [
-        'Your profile, water, nutrition, sleep and workout records are stored on this device only. There is no server copy, so there is no automatic backup. Uninstalling the app removes them.',
-        'بياناتك الشخصية وسجلات المياه والتغذية والنوم والتمارين محفوظة على هذا الجهاز فقط. لا توجد نسخة على أي خادم، فلا يوجد نسخ احتياطي تلقائي. حذف التطبيق يحذفها.',
-      ],
+  'whereYourDataLivesBody': [
+    'Your data is kept on this device, and the records you save are also sent to your account on the server while you are signed in. What reaches the server: your account details (name, email, phone number, date of birth), your profile (gender, height, target weight, goal, activity level, current weight), and the records you log — weight, blood pressure, blood sugar, water, sleep, cardio sessions, medications and doses, medical history, food entries and the meal plan. Chat messages, voice recordings, lab reports, food photos, barcode numbers, vitals and the numbers used for the daily plan and the water target go through the server to the AI service that answers them. Some things stay on this device only: your reminders, your settings, and the photos you attach to a meal. Anything not sent yet, because you were offline or signed out, stays here until it is. Deleting your account from Settings > Account deletes it and what it stored on the server, and uninstalling the app removes the copy on this device.',
+    'بياناتك محفوظة على هذا الجهاز، والسجلات التي تحفظها تُرسل أيضًا إلى حسابك على الخادم أثناء تسجيل الدخول. ما يصل إلى الخادم: بيانات الحساب (الاسم، البريد الإلكتروني، رقم الهاتف، تاريخ الميلاد)، والملف الشخصي (النوع، الطول، الوزن المستهدف، الهدف، مستوى النشاط، الوزن الحالي)، والسجلات التي تدوّنها — الوزن، ضغط الدم، سكر الدم، المياه، النوم، جلسات الكارديو، الأدوية والجرعات، التاريخ المرضي، مدخلات الطعام وخطة الوجبات. رسائل المحادثة والتسجيلات الصوتية والتقارير الطبية وصور الطعام وأرقام الباركود والقياسات والأرقام المستخدمة في الخطة اليومية وتوصية المياه تمر عبر الخادم إلى خدمة الذكاء الاصطناعي التي ترد عليها. وتبقى أشياء على هذا الجهاز فقط: التذكيرات، والإعدادات، والصور المرفقة بالوجبة. وأي بيانات لم تُرسل بعد، بسبب انقطاع الاتصال أو تسجيل الخروج، تبقى هنا حتى تُرسل. حذف الحساب من الإعدادات > الحساب يحذف الحساب وما خزّنه على الخادم، وحذف التطبيق يزيل النسخة الموجودة على هذا الجهاز.',
+  ],
   'yourAccount': ['Your account', 'حسابك'],
   'youCanDeleteYourAccountAndEverythingItStoredFromSettingsAccount': [
     'You can delete your account and everything it stored from Settings > Account.',

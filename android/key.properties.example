@@ -1,5 +1,33 @@
-# Copy to android/key.properties and fill in the release keystore.
-# The file is ignored by git; never commit the real values.
+# Release signing for the Android build.
+#
+# The real file is android/key.properties. It is ignored by git (see
+# android/.gitignore), together with *.jks and *.keystore: a keystore and its
+# passwords must never be committed.
+#
+# Steps:
+#
+# 1. Create the keystore once, and keep it somewhere safe outside the repo
+#    (losing it means you can never update the app on Play with the same key):
+#
+#      keytool -genkey -v -keystore ~/healthylife-release.jks \
+#        -keyalg RSA -keysize 2048 -validity 10000 -alias healthylife
+#
+#    keytool ships with the JDK that ships with Android Studio. If it is not on
+#    the PATH, run it from Android Studio's bundled JDK, for example
+#    "$ANDROID_HOME/../jbr/bin/keytool" on a normal Android Studio install.
+#
+# 2. Copy this file to android/key.properties and fill in the four values.
+#    storeFile may be an absolute path or a path relative to android/.
+#
+# 3. Build the release:
+#
+#      flutter build appbundle --release      # for Play
+#      flutter build apk --release            # for a direct install
+#
+# Without android/key.properties the release build falls back to the debug key,
+# so `flutter run --release` still works locally. A build signed with the debug
+# key must never be uploaded to a store.
+
 storeFile=/absolute/path/to/healthylife-release.jks
 storePassword=CHANGE_ME
 keyAlias=healthylife
