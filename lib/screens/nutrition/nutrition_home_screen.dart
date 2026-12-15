@@ -1,12 +1,12 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../models/barcode_product.dart';
 import '../../models/nutrition_models.dart';
 import '../../services/repositories.dart';
-import '../../services/meal_photo_analyzer.dart';
 import '../../services/nutrition_photo_store.dart';
 import '../../services/nutrition_repository.dart';
 import '../common/day_watcher.dart';
@@ -32,27 +32,21 @@ class NutritionHomeScreen extends StatefulWidget {
   NutritionHomeScreen({
     super.key,
     NutritionRepository? repository,
-    MealPhotoAnalyzer? mealPhotoAnalyzer,
     NotificationRepository? notifications,
     FoodRecognitionRepository? foodRecognition,
     AiLogSync? logSync,
     this.onBack,
   }) : repository = repository ?? createNutritionRepository(),
-       mealPhotoAnalyzer =
-           mealPhotoAnalyzer ?? const PendingMealPhotoAnalyzer(),
        foodRecognition =
-           foodRecognition ?? const PendingFoodRecognitionRepository(),
+           foodRecognition ?? createFoodRecognitionRepository(),
        logSync = logSync ?? createAiLogSync(),
        notifications = notifications ?? ServerNotificationRepository();
 
   final NutritionRepository repository;
 
-  /// Where a meal photo is read. Nothing reads photos yet, so a photo entry keeps
-  /// its calories unknown and the log shows it as being analyzed.
-  final MealPhotoAnalyzer mealPhotoAnalyzer;
-
-  /// What reads a meal photo. The pending one recognises nothing, so the
-  /// entry keeps its calories unknown until a photo is read.
+  /// What reads a meal photo: the AI service names the dishes in it, the
+  /// person picks the right one, and only then are the numbers written. A
+  /// photo it cannot read leaves the entry as it was.
   final FoodRecognitionRepository foodRecognition;
 
   /// Tells the AI service about a meal it can log by itself. A failure is
@@ -308,7 +302,16 @@ class _NutritionHomeScreenState extends State<NutritionHomeScreen>
     } catch (error) {
       AppLog.warn('lib/screens/nutrition/nutrition_home_screen.dart', error);
       if (mounted) {
-        _message(tr(context, 'couldNotOpenTheCamera'));
+        final bool refused =
+            error is PlatformException &&
+            (error.code == 'camera_access_denied' ||
+                error.code == 'photo_access_denied');
+        _message(
+          tr(
+            context,
+            refused ? 'cameraPermissionDenied' : 'couldNotOpenTheCamera',
+          ),
+        );
       }
       return;
     }

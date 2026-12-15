@@ -458,10 +458,10 @@ const Map<String, List<String>> appStringsMR = <String, List<String>>{
   'range6Months': ['6 months', '6 شهور'],
   'range1Year': ['1 year', 'سنة'],
   'photoAnalysisUnavailable': [
-    'Photo analysis is not available yet. The photo is saved with the meal, and the calories will be filled in automatically once analysis is turned on.',
-    'تحليل صورة الوجبة غير متاح بعد. الصورة محفوظة مع الوجبة، وستُحسب السعرات تلقائيًا عند تفعيل التحليل.',
+    'The photo could not be read. It is saved with the meal; type the name and the calories yourself.',
+    'تعذّرت قراءة الصورة. الصورة محفوظة مع الوجبة؛ اكتب الاسم والسعرات بنفسك.',
   ],
-  'photoAnalysisUnavailableShort': ['Analysis unavailable', 'التحليل غير متاح'],
+  'photoAnalysisUnavailableShort': ['Not read', 'لم تُقرأ'],
   'notEnoughDataForSomeMetrics': [
     'Some metrics do not have enough data to compare yet.',
     'بعض المقاييس ليس لها بيانات كافية للمقارنة بعد.',

@@ -1,14 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:healthylife/models/nutrition_models.dart';
 import 'package:healthylife/models/workout_plan.dart';
-import 'package:healthylife/services/meal_photo_analyzer.dart';
+import 'package:healthylife/services/food_recognition_repository.dart';
 import 'package:healthylife/services/steps/steps_service.dart';
 import 'package:healthylife/services/steps/steps_service_stub.dart';
 import 'package:healthylife/services/steps/steps_snapshot.dart';
 import 'package:healthylife/services/workout_plan_catalog.dart';
 
 /// The small pieces the home and workout screens read: the steps snapshot, the
-/// plan catalogue, the stub steps service and the pending photo analyser.
+/// plan catalogue, the stub steps service and the photo recognition default.
 void main() {
   group('a steps snapshot', () {
     test('the ring fills towards the goal and stops at one', () {
@@ -125,13 +124,13 @@ void main() {
     });
   });
 
-  group('the meal photo analyser', () {
-    test('the pending analyser answers nothing yet', () async {
-      const MealPhotoAnalyzer analyzer = PendingMealPhotoAnalyzer();
+  group('the photo recognition default', () {
+    test('the pending one recognises nothing and estimates no portion', () async {
+      const FoodRecognitionRepository recognition =
+          PendingFoodRecognitionRepository();
 
-      final NutritionValues? values = await analyzer.analyze('/tmp/meal.jpg');
-
-      expect(values, isNull);
+      expect(await recognition.recognize('/tmp/meal.jpg'), isEmpty);
+      expect((await recognition.portion('koshari')).grams, isNull);
     });
   });
 }
