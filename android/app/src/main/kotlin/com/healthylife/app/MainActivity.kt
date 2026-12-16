@@ -15,7 +15,9 @@ class MainActivity : FlutterActivity() {
 
     // Health Connect opens this screen to explain the steps permission, so the
     // app starts on the privacy policy instead of the dashboard.
-    override fun getInitialRoute(): String =
+    // Nullable: the base class returns null when the intent names no route,
+    // and a null here means "use the app's own first screen".
+    override fun getInitialRoute(): String? =
         if (explainsHealthPermission(intent)) PRIVACY_ROUTE else super.getInitialRoute()
 
     // The app was already running when Health Connect asked, so the policy is
