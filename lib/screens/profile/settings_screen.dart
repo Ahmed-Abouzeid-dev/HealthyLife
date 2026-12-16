@@ -8,6 +8,7 @@ import '../../services/reminders/notification_preferences.dart';
 import '../../services/reminders/reminder_coordinator.dart';
 import '../../services/settings/unit_preferences.dart';
 import '../auth/login_screen.dart';
+import '../privacy/privacy_policy_screen.dart';
 import 'about_screen.dart';
 import 'legal_screen.dart';
 import '../../widgets/theme_mode_picker.dart';
@@ -378,6 +379,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
           Navigator.of(
             context,
           ).push(MaterialPageRoute<void>(builder: (_) => const AboutScreen()));
+        },
+      ),
+      _SettingsOption(
+        icon: Icons.shield_outlined,
+        title: tr(context, 'privacyPolicy'),
+        onTap: () {
+          Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => const PrivacyPolicyScreen(),
+            ),
+          );
         },
       ),
       _SettingsOption(

@@ -1,5 +1,16 @@
 /// Whether this device can give the app step counts at all.
-enum StepsAvailability { available, unsupported }
+enum StepsAvailability {
+  /// The phone's health store is here and can answer.
+  available,
+
+  /// Health Connect is on the phone but too old to answer. It has to be
+  /// updated before steps can be read.
+  updateRequired,
+
+  /// There is no health store here and there cannot be: an old Android, a work
+  /// profile, a private space. The card is not shown at all.
+  unsupported,
+}
 
 /// What the user has decided about the health permission.
 enum StepsPermission { granted, denied, unknown }

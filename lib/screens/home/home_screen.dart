@@ -366,12 +366,17 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 const SizedBox(height: 16),
                 _buildDateRow(),
                 const SizedBox(height: 14),
-                _StepsProgressCard(
-                  snapshot: _steps?.snapshot ?? const StepsSnapshot.loading(),
-                  onTap: _handleStepsTap,
-                  onOpenSettings: _steps?.openSettings,
-                ),
-                const SizedBox(height: 20),
+                // A phone with no health store at all gets no card: there is
+                // nothing to grant and nothing to read.
+                if ((_steps?.snapshot.state ?? StepsCardState.loading) !=
+                    StepsCardState.unsupported) ...<Widget>[
+                  _StepsProgressCard(
+                    snapshot: _steps?.snapshot ?? const StepsSnapshot.loading(),
+                    onTap: _handleStepsTap,
+                    onOpenSettings: _steps?.openSettings,
+                  ),
+                  const SizedBox(height: 20),
+                ],
                 Text(
                   _homeText(context, 'healthSummary'),
                   style: TextStyle(

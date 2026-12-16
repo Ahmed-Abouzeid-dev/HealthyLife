@@ -10,6 +10,7 @@ import 'app/app_theme_mode.dart';
 import 'app/latin_digits_localizations.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/home/home_screen.dart';
+import 'screens/privacy/privacy_policy_screen.dart';
 import 'screens/profile/personal_information_screen.dart';
 import 'services/api/api_auth_service.dart';
 import 'services/api/api_config.dart';
@@ -160,6 +161,17 @@ class _HealthyLifeAppState extends State<HealthyLifeApp>
               theme: AppTheme.light,
               darkTheme: AppTheme.dark,
               themeMode: themeMode,
+              // Health Connect opens the privacy policy from its own
+              // permission screen on Android, by name.
+              onGenerateRoute: (RouteSettings settings) {
+                if (settings.name == PrivacyPolicyScreen.routeName) {
+                  return MaterialPageRoute<void>(
+                    settings: settings,
+                    builder: (_) => const PrivacyPolicyScreen(),
+                  );
+                }
+                return null;
+              },
               // Colours switch in one frame instead of blending over 200ms.
               themeAnimationDuration: Duration.zero,
               home: widget.home,

@@ -1,5 +1,12 @@
 /// What the steps card is showing right now.
-enum StepsCardState { loading, unsupported, denied, noData, data }
+enum StepsCardState {
+  loading,
+  unsupported,
+  updateRequired,
+  denied,
+  noData,
+  data,
+}
 
 /// One reading of the steps card.
 class StepsSnapshot {

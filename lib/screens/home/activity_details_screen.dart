@@ -188,6 +188,14 @@ const Map<String, List<String>> _homeStrings = {
     'Step counting is not supported on this device.',
     'هذا الجهاز لا يدعم قراءة الخطوات.',
   ],
+  'stepsUpdateRequired': [
+    'Health Connect needs an update before it can read your steps.',
+    'Health Connect يحتاج إلى تحديث قبل أن يقرأ خطواتك.',
+  ],
+  'stepsUpdateHealthConnect': [
+    'Update Health Connect',
+    'حدّث Health Connect',
+  ],
   'nutrition': ['Nutrition', 'التغذية'],
   'sleep': ['Sleep', 'النوم'],
   'health': ['Health', 'صحة'],

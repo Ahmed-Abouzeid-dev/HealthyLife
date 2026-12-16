@@ -68,6 +68,8 @@ class _StepsProgressCard extends StatelessWidget {
         return _homeText(context, 'stepsDenied');
       case StepsCardState.unsupported:
         return _homeText(context, 'stepsUnsupported');
+      case StepsCardState.updateRequired:
+        return _homeText(context, 'stepsUpdateRequired');
       case StepsCardState.noData:
       case StepsCardState.loading:
         return _homeText(context, 'stepsNoData');
@@ -78,6 +80,8 @@ class _StepsProgressCard extends StatelessWidget {
   Widget build(BuildContext context) {
     watchAppPalette(context);
     final bool denied = snapshot.state == StepsCardState.denied;
+    final bool updateRequired =
+        snapshot.state == StepsCardState.updateRequired;
     final String value = snapshot.state == StepsCardState.data
         ? _number(context, snapshot.steps)
         : _homeText(context, 'stepsNoValue');
@@ -247,7 +251,8 @@ class _StepsProgressCard extends StatelessWidget {
                             height: 1.3,
                           ),
                         ),
-                        if (denied && onOpenSettings != null) ...[
+                        if ((denied || updateRequired) &&
+                            onOpenSettings != null) ...[
                           const SizedBox(height: 6),
                           Align(
                             alignment: AlignmentDirectional.centerStart,
@@ -262,7 +267,12 @@ class _StepsProgressCard extends StatelessWidget {
                                 minimumSize: const Size(0, 40),
                               ),
                               child: Text(
-                                _homeText(context, 'stepsOpenSettings'),
+                                _homeText(
+                                  context,
+                                  updateRequired
+                                      ? 'stepsUpdateHealthConnect'
+                                      : 'stepsOpenSettings',
+                                ),
                                 style: const TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700,
