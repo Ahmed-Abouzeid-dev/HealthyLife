@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:healthylife/screens/profile/help_screen.dart';
-import 'package:healthylife/screens/profile/legal_screen.dart';
+import 'package:healthylife/screens/privacy/privacy_policy_screen.dart';
 import 'package:healthylife/screens/profile/profile_details_screen.dart';
 import 'package:healthylife/screens/profile/profile_screen.dart';
 import 'package:healthylife/screens/profile/settings_screen.dart';
@@ -130,14 +130,14 @@ void main() {
     expect(find.byType(HelpScreen), findsOneWidget);
   });
 
-  testWidgets('the privacy row opens the legal page', (
+  testWidgets('the privacy row opens the privacy policy', (
     WidgetTester tester,
   ) async {
     await pump(tester);
 
     await open(tester, 'Privacy Policy');
 
-    expect(find.byType(LegalScreen), findsOneWidget);
+    expect(find.byType(PrivacyPolicyScreen), findsOneWidget);
   });
 
   testWidgets('logging out asks first and can be cancelled', (

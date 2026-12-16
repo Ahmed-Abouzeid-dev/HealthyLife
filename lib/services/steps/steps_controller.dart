@@ -40,6 +40,10 @@ class StepsController extends ChangeNotifier {
         _set(StepsSnapshot(state: StepsCardState.unsupported, goal: goal));
         return;
       }
+      if (availability == StepsAvailability.updateRequired) {
+        _set(StepsSnapshot(state: StepsCardState.updateRequired, goal: goal));
+        return;
+      }
 
       final StepsPermission permission = askPermission
           ? await _service.requestPermission()

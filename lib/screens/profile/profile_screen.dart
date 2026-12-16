@@ -10,7 +10,7 @@ import '../home/home_tabs.dart';
 import '../nutrition/nutrition_support_screens.dart';
 import '../../services/repositories.dart';
 import 'help_screen.dart';
-import 'legal_screen.dart';
+import '../privacy/privacy_policy_screen.dart';
 import 'settings_screen.dart';
 import '../../services/auth_service.dart';
 import '../auth/login_screen.dart';
@@ -122,7 +122,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     if (destination == _ProfileDestination.privacyPolicy) {
       await Navigator.of(context).push<void>(
-        MaterialPageRoute<void>(builder: (_) => const LegalScreen()),
+        MaterialPageRoute<void>(builder: (_) => const PrivacyPolicyScreen()),
       );
       return;
     }

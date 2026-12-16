@@ -63,7 +63,7 @@ void main() {
     expect(find.text('افتح الإعدادات'), findsOneWidget);
   });
 
-  testWidgets('an unsupported device says so without a settings button', (
+  testWidgets('a device with no health store shows no steps card at all', (
     WidgetTester tester,
   ) async {
     await _pump(
@@ -71,8 +71,29 @@ void main() {
       FakeStepsService(availabilityAnswer: StepsAvailability.unsupported),
     );
 
-    expect(find.textContaining('لا يدعم قراءة الخطوات'), findsOneWidget);
+    expect(find.text('تقدم الخطوات'), findsNothing);
+    expect(find.textContaining('لا يدعم قراءة الخطوات'), findsNothing);
     expect(find.text('افتح الإعدادات'), findsNothing);
+  });
+
+  testWidgets('an outdated Health Connect asks for an update, not a settings trip', (
+    WidgetTester tester,
+  ) async {
+    final FakeStepsService service = FakeStepsService(
+      availabilityAnswer: StepsAvailability.updateRequired,
+    );
+    await _pump(tester, service);
+
+    expect(
+      find.textContaining('Health Connect يحتاج إلى تحديث'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('لا يدعم قراءة الخطوات'), findsNothing);
+
+    await tester.tap(find.text('حدّث Health Connect'));
+    await tester.pumpAndSettle();
+
+    expect(service.settingsOpened, 1);
   });
 
   testWidgets('a granted permission with no readings says there is no data', (

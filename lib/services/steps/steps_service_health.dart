@@ -31,10 +31,18 @@ class HealthStepsService implements StepsService {
     try {
       await _ensureConfigured();
       if (Platform.isAndroid) {
-        final bool hasHealthConnect = await _health.isHealthConnectAvailable();
-        if (!hasHealthConnect) return StepsAvailability.unsupported;
+        // Health Connect answers three ways, and two of them need a different
+        // sentence: update the app, or nothing can be read here at all.
+        final HealthConnectSdkStatus? status =
+            await _health.getHealthConnectSdkStatus();
+        return switch (status) {
+          HealthConnectSdkStatus.sdkAvailable => StepsAvailability.available,
+          HealthConnectSdkStatus.sdkUnavailableProviderUpdateRequired =>
+            StepsAvailability.updateRequired,
+          _ => StepsAvailability.unsupported,
+        };
       }
-      if (!Platform.isAndroid && !Platform.isIOS) {
+      if (!Platform.isIOS) {
         return StepsAvailability.unsupported;
       }
       return StepsAvailability.available;
@@ -94,10 +102,16 @@ class HealthStepsService implements StepsService {
     try {
       await _ensureConfigured();
       if (Platform.isAndroid) {
-        final bool hasHealthConnect = await _health.isHealthConnectAvailable();
-        if (!hasHealthConnect) {
-          // Nothing to grant yet: send the user to install Health Connect.
+        final HealthConnectSdkStatus? status =
+            await _health.getHealthConnectSdkStatus();
+        if (status ==
+            HealthConnectSdkStatus.sdkUnavailableProviderUpdateRequired) {
+          // Out of date: the store page is where the update lives.
           await _health.installHealthConnect();
+          return;
+        }
+        if (status == HealthConnectSdkStatus.sdkUnavailable) {
+          // Nothing can be granted on this phone, so there is nowhere to go.
           return;
         }
       }
